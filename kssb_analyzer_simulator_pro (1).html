@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KSSB Analyzer & ESG Value Simulator Pro</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <!-- Chart.js for Radar Chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- SheetJS (Excel Parsing) & Mammoth (Word Parsing) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js"></script>
+  
+  <!-- Custom Styles -->
+  <style>
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fadeIn { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .animate-spin { animation: spin 1s linear infinite; }
+    @keyframes pulse-glow { 
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.4); } 
+      50% { box-shadow: 0 0 15px 5px rgba(52, 211, 153, 0.2); border-color: rgba(52, 211, 153, 0.5); } 
+    }
+    .synced-glow { animation: pulse-glow 2s ease-in-out 3; border: 1px solid rgba(52, 211, 153, 0.5); }
+    
+    /* Custom Scrollbars */
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .dark-scrollbar::-webkit-scrollbar-thumb { background: #334155; }
+    .dark-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Markdown Typography (Report Tab) */
+    .custom-markdown-styles h2 { color: #0f172a; margin-top: 1.25rem; margin-bottom: 0.5rem; font-weight: 800; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.5rem; letter-spacing: -0.025em; font-size: 1.1rem; }
+    .custom-markdown-styles h3 { color: #4338ca; margin-top: 1rem; margin-bottom: 0.5rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+    .custom-markdown-styles h3::before { content: ''; display: inline-block; width: 5px; height: 14px; background-color: #6366f1; border-radius: 4px; }
+    .custom-markdown-styles p { margin-bottom: 0.75rem; line-height: 1.6; color: #334155; font-size: 0.85rem;}
+    .custom-markdown-styles ul { margin-top: 0.5rem; margin-bottom: 0.75rem; padding-left: 1rem; }
+    .custom-markdown-styles strong { font-weight: 700; color: #1e293b; background-color: #fef3c7; padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
+    .custom-markdown-styles li { margin-bottom: 0.25rem; list-style-type: none; position: relative; font-size: 0.85rem; line-height: 1.5; padding-left: 0.5rem;}
+    .custom-markdown-styles li::before { content: '•'; color: #94a3b8; position: absolute; left: -0.5rem; font-weight: bold; }
+
+    /* Compact Dark Sliders */
+    input[type=range].dark-slider { -webkit-appearance: none; width: 100%; background: transparent; }
+    input[type=range].dark-slider:focus { outline: none; }
+    input[type=range].dark-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: #34d399; cursor: pointer; margin-top: -7px;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.4); transition: transform 0.15s ease; border: 2px solid #020617;
+    }
+    input[type=range].dark-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+    input[type=range].dark-slider::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px; }
+    input[type=range].slider-blue::-webkit-slider-thumb { background: #60a5fa; box-shadow: 0 0 10px rgba(96, 165, 250, 0.4); }
+    input[type=range].slider-indigo::-webkit-slider-thumb { background: #818cf8; box-shadow: 0 0 10px rgba(129, 140, 248, 0.4); }
+    input[type=range].slider-rose::-webkit-slider-thumb { background: #fb7185; box-shadow: 0 0 10px rgba(251, 113, 133, 0.4); }
+
+    /* Layout Transitions */
+    .panel-transition { transition: opacity 0.3s ease, transform 0.3s ease; }
+    
+    /* BSC Strategy Map Line */
+    .bsc-line::after { content: ''; position: absolute; left: 1.25rem; top: 2.5rem; bottom: -1rem; width: 2px; background: #e2e8f0; z-index: 0; }
+    .bsc-item:last-child .bsc-line::after { display: none; }
+
+    /* Mobile Layout Utilities */
+    @media (max-width: 1023px) {
+      .mobile-hidden { display: none !important; }
+      .mobile-flex { display: flex !important; }
+    }
+  </style>
+</head>
+<body class="h-screen w-screen bg-[#f1f5f9] text-slate-900 font-sans flex flex-col overflow-hidden">
+
+  <!-- 1. Global Navbar & Main Tabs -->
+  <nav class="flex-shrink-0 bg-white/95 backdrop-blur-md border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between px-4 sm:px-6 py-3 lg:py-0 lg:h-16 z-30 shadow-sm gap-3 lg:gap-0 relative">
+    
+    <!-- Logo & Settings -->
+    <div class="flex items-center justify-between w-full lg:w-auto">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-gradient-to-br from-blue-600 to-indigo-600 p-1.5 rounded-lg shadow-inner">
+          <i class="ph ph-trend-up text-white text-lg"></i>
+        </div>
+        <span class="font-extrabold text-base tracking-tight text-slate-800">
+          KSSB Analyzer <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 font-black">PRO</span>
+        </span>
+      </div>
+      
+      <!-- Mobile API Key Input (Hidden on Large) -->
+      <div class="lg:hidden relative group">
+        <i class="ph ph-key text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+        <input type="password" id="local-api-key-mobile" placeholder="API Key" class="text-[11px] border border-slate-200 rounded-lg pl-8 pr-2 py-1.5 w-24 focus:outline-none focus:border-blue-500 bg-slate-50 text-slate-700" />
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs (The 3 Screens) -->
+    <div class="flex items-center bg-slate-100/80 p-1.5 rounded-xl border border-slate-200 shadow-inner overflow-x-auto hide-scrollbar w-full lg:w-auto lg:absolute lg:left-1/2 lg:-translate-x-1/2">
+      <button class="main-tab-btn flex-1 lg:flex-none px-4 py-2 text-[11px] sm:text-xs font-bold bg-white text-blue-700 rounded-lg shadow-sm border border-slate-200/50 transition-all flex items-center justify-center gap-1.5 whitespace-nowrap" data-view="input">
+        <i class="ph ph-files text-sm sm:text-base"></i> 1. 동시 다중 업로드
+      </button>
+      <button class="main-tab-btn flex-1 lg:flex-none px-4 py-2 text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-800 rounded-lg transition-all flex items-center justify-center gap-1.5 whitespace-nowrap" data-view="result">
+        <i class="ph ph-magic-wand text-sm sm:text-base"></i> 2. 통합 솔루션 분석
+      </button>
+      <button class="main-tab-btn flex-1 lg:flex-none px-4 py-2 text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-800 rounded-lg transition-all flex items-center justify-center gap-1.5 whitespace-nowrap relative" data-view="simulator">
+        <i class="ph ph-chart-polar text-sm sm:text-base"></i> 3. 가치 시뮬레이터
+        <span id="simulator-badge" class="hidden absolute top-1 right-1.5 w-2 h-2 bg-emerald-500 rounded-full animate-pulse border border-white"></span>
+      </button>
+    </div>
+
+    <!-- Desktop API Key Input -->
+    <div class="hidden lg:flex items-center gap-2">
+      <div class="relative group">
+        <i class="ph ph-key text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 group-focus-within:text-blue-500 transition-colors"></i>
+        <input type="password" id="local-api-key" placeholder="API Key 입력" class="text-[11px] border border-slate-200 rounded-lg pl-8 pr-2 py-1.5 w-40 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-100 bg-slate-50 text-slate-700" />
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Top Tab Navigation (Visible only on lg <) -->
+  <div class="lg:hidden flex w-full bg-white border-b border-slate-200 sticky top-14 z-20 shadow-sm flex-shrink-0" id="mobile-tab-nav">
+    <button class="mobile-tab-btn flex-1 py-3 text-[11px] font-bold text-blue-600 border-b-2 border-blue-600 bg-blue-50/30 transition-colors" data-mtab="input">1. 분석 자료 입력</button>
+    <button class="mobile-tab-btn flex-1 py-3 text-[11px] font-bold text-slate-500 border-b-2 border-transparent transition-colors" data-mtab="result">2. AI 분석 결과</button>
+    <button class="mobile-tab-btn flex-1 py-3 text-[11px] font-bold text-slate-500 border-b-2 border-transparent transition-colors" data-mtab="simulator">3. 가치 시뮬레이터</button>
+  </div>
+
+  <!-- 2. Main Container for the 3 Views -->
+  <main class="flex-1 w-full h-[calc(100vh-104px)] lg:h-[calc(100vh-64px)] relative overflow-hidden bg-[#f1f5f9]">
+    
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: DATA INPUT & EXTRACTION -->
+    <!-- ========================================================================= -->
+    <section id="view-input" class="absolute inset-0 w-full h-full p-4 lg:p-6 overflow-y-auto custom-scrollbar panel-transition flex justify-center mobile-flex">
+      <div class="w-full max-w-4xl flex flex-col gap-4 animate-fadeIn">
+        
+        <!-- Info Banner -->
+        <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl px-5 py-3 flex items-start gap-3 shadow-sm">
+          <i class="ph ph-info w-5 h-5 text-indigo-500 mt-0.5"></i>
+          <div class="flex-1">
+            <h2 class="text-sm font-bold text-indigo-900 mb-0.5">분석 자료 입력 가이드</h2>
+            <p class="text-[11px] text-indigo-800/80 leading-relaxed font-medium">
+              ESG 보고서와 감사보고서를 함께 업로드하여 AI 교차 분석을 진행합니다. <br/>
+              <b>지원 포맷 확장 완료:</b> PDF, TXT 외에도 <b>Excel(.xlsx)</b>, <b>Word(.docx)</b> 파일 데이터도 성공적으로 파싱합니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-md flex flex-col flex-1 min-h-[500px]">
+          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center flex-shrink-0">
+            <h2 class="font-extrabold text-sm text-slate-800 flex items-center gap-2">
+              <i class="ph ph-files text-blue-600 text-lg"></i> 분석 자료 
+              <span id="doc-count-badge" class="bg-blue-100 text-blue-700 px-2 rounded-full text-[11px]">1</span>
+            </h2>
+            <button id="btn-add-doc" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 text-xs font-bold transition-all shadow-sm flex items-center gap-1.5">
+              <i class="ph ph-plus"></i> 새 텍스트
+            </button>
+          </div>
+
+          <div class="p-4 bg-white border-b border-slate-100 flex-shrink-0">
+            <label id="upload-label" class="relative flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 transition-all cursor-pointer bg-slate-50 border-slate-300 hover:border-blue-400 hover:bg-blue-50/50">
+              <div id="upload-idle" class="flex flex-col items-center gap-2 w-full text-center">
+                <div class="bg-white p-3 rounded-full shadow-sm border border-slate-200 text-blue-500"><i class="ph ph-cloud-arrow-up text-2xl"></i></div>
+                <div>
+                  <span class="text-xs font-extrabold text-slate-700 block mb-1">모든 파일 형식 통합 첨부 (클릭)</span>
+                  <span class="text-[10px] text-slate-500">PDF, Excel, Word, 이미지, TXT 포맷 지원. AI 병렬 초고속 추출.</span>
+                </div>
+              </div>
+              <div id="upload-loading" class="flex flex-col items-center justify-center hidden w-full py-2">
+                <div class="flex items-center gap-2"><i class="ph ph-spinner-gap text-blue-500 animate-spin text-lg"></i><span class="text-xs font-bold text-blue-600" id="upload-status-text">데이터 추출 중...</span></div>
+                <div class="w-48 h-1.5 bg-blue-100 rounded-full mt-3 overflow-hidden">
+                  <div class="h-full bg-blue-500 rounded-full w-full animate-pulse origin-left"></div>
+                </div>
+              </div>
+              <!-- accept="*" 로 모든 파일 선택 허용 -->
+              <input type="file" id="file-upload-input" class="hidden" multiple accept="*" />
+            </label>
+          </div>
+
+          <div id="document-list" class="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar bg-slate-50/30">
+            <!-- Documents Rendered Here -->
+          </div>
+
+          <div class="p-5 border-t border-slate-100 bg-white rounded-b-2xl flex-shrink-0">
+            <div id="error-message" class="hidden mb-3 p-3 bg-rose-50 border border-rose-200 text-xs text-rose-700 rounded-lg flex items-start gap-1.5">
+              <i class="ph ph-warning-circle text-rose-500 mt-0.5 text-base"></i><span id="error-text" class="font-semibold leading-relaxed"></span>
+            </div>
+            <button id="btn-analyze" class="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-extrabold flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/30 group disabled:opacity-50">
+              <i class="ph ph-magic-wand text-lg group-hover:scale-110 transition-transform" id="analyze-icon"></i>
+              <span id="analyze-text" class="text-sm tracking-wide">재무-비재무 교차 분석 및 시뮬레이터 연동 실행</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: ANALYSIS RESULTS & SOLUTIONS -->
+    <!-- ========================================================================= -->
+    <section id="view-result" class="absolute inset-0 w-full h-full hidden flex-col p-4 lg:p-6 overflow-hidden panel-transition max-w-[1600px] mx-auto mobile-hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-md flex flex-col h-full overflow-hidden relative animate-fadeIn">
+        
+        <!-- Empty State overlay -->
+        <div id="empty-state" class="absolute inset-0 bg-slate-50 flex flex-col items-center justify-center text-slate-400 z-20">
+          <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center border border-slate-200 shadow-sm mb-4">
+            <i class="ph ph-magnifying-glass text-3xl text-slate-300"></i>
+          </div>
+          <p class="font-extrabold text-slate-600 text-base">분석 결과 대기 중</p>
+          <p class="text-xs text-slate-400 mt-2 max-w-sm text-center leading-relaxed">
+            '1. 자료 입력' 탭에서 분석 자료를 넣고 분석을 실행해 주세요.<br/>
+            실행 완료 시 결과가 이곳에 표시되며 가치 시뮬레이터가 자동 세팅됩니다.
+          </p>
+          <button onclick="switchMainView('input')" class="mt-6 px-5 py-2 bg-blue-50 text-blue-600 font-bold text-xs rounded-lg border border-blue-200 hover:bg-blue-100 transition-colors">
+            자료 입력 탭으로 이동
+          </button>
+        </div>
+
+        <!-- Result Content (Hidden until analysis is complete) -->
+        <div id="result-view-content" class="flex-1 flex flex-col h-full hidden opacity-0">
+          
+          <!-- Sync Alert -->
+          <div class="bg-emerald-50 border-b border-emerald-100 px-4 py-2 flex items-center justify-between flex-shrink-0">
+             <div class="flex items-center gap-2 text-[11px] font-bold text-emerald-800">
+               <i class="ph ph-check-circle text-emerald-500 text-sm"></i> 
+               분석 완료. 3번 탭(가치 시뮬레이터)의 평가 지표가 AI 분석 결과로 동기화되었습니다.
+             </div>
+             <button onclick="switchMainView('simulator')" class="text-[10px] font-bold text-emerald-700 bg-white border border-emerald-200 px-2 py-1 rounded hover:bg-emerald-100 transition-colors">
+               시뮬레이터 보기 <i class="ph ph-arrow-right"></i>
+             </button>
+          </div>
+
+          <!-- Sub Tabs -->
+          <div class="bg-white px-3 pt-3 border-b border-slate-200 flex gap-2 overflow-x-auto hide-scrollbar flex-shrink-0" id="sub-tab-nav">
+            <button data-tab="report" class="sub-tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg text-xs font-bold transition-all border-b-2 border-blue-600 text-blue-700 bg-blue-50/50 whitespace-nowrap">
+              <i class="ph ph-lightbulb-filament text-sm"></i> 개선 솔루션
+            </button>
+            <button data-tab="kssb" class="sub-tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg text-xs font-semibold transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 whitespace-nowrap">
+              <i class="ph ph-shield-check text-sm"></i> KSSB 진단
+            </button>
+            <button data-tab="swot" class="sub-tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg text-xs font-semibold transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 whitespace-nowrap">
+              <i class="ph ph-squares-four text-sm"></i> 전략적 SWOT
+            </button>
+            <button data-tab="bsc" class="sub-tab-btn flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg text-xs font-semibold transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 whitespace-nowrap">
+              <i class="ph ph-strategy text-sm"></i> BSC 성과 로드맵
+            </button>
+          </div>
+
+          <!-- Content Areas -->
+          <div class="flex-1 overflow-y-auto p-4 lg:p-6 custom-scrollbar bg-slate-50/50">
+            
+            <!-- Report Tab -->
+            <div id="tab-content-report" class="sub-tab-content flex flex-col h-full gap-4">
+              <div class="flex justify-between items-center bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <div class="flex items-center gap-3">
+                  <div class="bg-indigo-50 p-2 rounded-lg border border-indigo-100"><i class="ph ph-article text-indigo-600 text-lg"></i></div>
+                  <h2 class="text-sm font-extrabold m-0 text-slate-800">재무-비재무 교차 통합 솔루션</h2>
+                </div>
+                <button onclick="copyReport()" class="text-xs font-bold bg-slate-800 text-white px-4 py-2 rounded-lg hover:bg-slate-900 transition-colors flex items-center gap-1.5 shadow-sm">
+                  <i class="ph ph-copy"></i> 복사
+                </button>
+              </div>
+              <div class="flex-1 px-6 py-5 rounded-xl border border-slate-200 bg-white shadow-sm overflow-visible">
+                <div id="report-html-container" class="prose prose-sm max-w-none text-slate-800 custom-markdown-styles"></div>
+              </div>
+            </div>
+
+            <!-- KSSB Tab -->
+            <div id="tab-content-kssb" class="sub-tab-content space-y-4 hidden">
+              <div class="p-5 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-xl shadow-sm">
+                <h3 class="text-blue-900 font-extrabold mb-2 flex items-center gap-1.5 text-sm"><i class="ph ph-chart-line-up text-blue-600 text-base"></i> 공시 기준 및 재무 정합성 총평</h3>
+                <p id="kssb-summary" class="text-blue-800 text-xs leading-relaxed font-medium"></p>
+              </div>
+              <div class="grid grid-cols-1 xl:grid-cols-2 gap-4" id="kssb-cards"></div>
+            </div>
+
+            <!-- SWOT Tab -->
+            <div id="tab-content-swot" class="sub-tab-content hidden h-full flex-col">
+               <h3 class="text-slate-800 font-extrabold mb-3 flex items-center gap-1.5 text-sm"><i class="ph ph-squares-four text-blue-600"></i> 전략적 SWOT 매트릭스</h3>
+               <div class="flex-1 grid grid-cols-1 md:grid-cols-2 border-2 border-slate-300 rounded-xl overflow-hidden shadow-sm" id="swot-matrix"></div>
+            </div>
+
+            <!-- BSC Tab -->
+            <div id="tab-content-bsc" class="sub-tab-content hidden h-full flex-col">
+              <h3 class="text-slate-800 font-extrabold mb-3 flex items-center gap-1.5 text-sm"><i class="ph ph-strategy text-blue-600"></i> BSC 관점 가치 창출 로드맵</h3>
+              <div class="flex-1 bg-white border border-slate-200 rounded-xl shadow-sm p-6 flex flex-col justify-between" id="bsc-chain"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3: VALUE SIMULATOR -->
+    <!-- ========================================================================= -->
+    <section id="view-simulator" class="absolute inset-0 w-full h-full hidden flex-col lg:flex-row p-4 lg:p-6 gap-4 overflow-hidden panel-transition max-w-[1920px] mx-auto animate-fadeIn mobile-hidden">
+      
+      <!-- Simulator Left: Controls -->
+      <div class="w-full lg:w-[380px] xl:w-[420px] flex-shrink-0 flex flex-col h-auto lg:h-full bg-[#0b1121] rounded-2xl border border-slate-800 shadow-xl overflow-hidden relative group z-10">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div class="p-5 border-b border-slate-800/80 flex items-center justify-between z-10 flex-shrink-0">
+          <h2 class="font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400 flex items-center gap-2 text-base">
+            <i class="ph ph-chart-polar text-emerald-400 text-xl"></i> DCF SIMULATOR
+          </h2>
+          <div id="ai-sync-badge" class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 bg-slate-800/50 px-2.5 py-1 rounded-md border border-slate-700/50 transition-colors">
+            <span class="w-2 h-2 rounded-full bg-slate-500" id="ai-sync-dot"></span> <span id="ai-sync-text">대기 중</span>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto dark-scrollbar p-5 flex flex-col gap-6 z-10">
+          
+          <!-- Stock Inputs -->
+          <div class="flex flex-col gap-3 bg-[#121c32]/60 border border-slate-700/60 rounded-xl p-4 shadow-inner">
+            <div class="flex items-center gap-2 mb-2">
+              <input type="text" id="stock-search-input" placeholder="상장 종목명 또는 코드" class="flex-1 bg-slate-900/80 text-slate-200 text-xs px-3 py-2 rounded-lg outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 border border-slate-700 transition-all">
+              <button onclick="searchStock()" id="btn-search-stock" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm">
+                <i class="ph ph-magnifying-glass"></i> 조회
+              </button>
+            </div>
+            <div class="flex justify-between items-center bg-[#0b1121]/50 p-2.5 rounded-lg border border-slate-700/50">
+              <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5"><i class="ph ph-coins text-blue-400 text-base"></i> 현재 주가 (원)</span>
+              <input type="number" id="input-stock-price" value="50000" class="w-28 bg-transparent text-slate-200 text-sm text-right outline-none font-mono font-bold transition-all" oninput="updateSimulation()">
+            </div>
+            <div class="flex justify-between items-center bg-[#0b1121]/50 p-2.5 rounded-lg border border-slate-700/50">
+              <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5"><i class="ph ph-chart-pie-slice text-indigo-400 text-base"></i> 발행주식 (만 주)</span>
+              <input type="number" id="input-shares" value="6000" class="w-28 bg-transparent text-slate-200 text-sm text-right outline-none font-mono font-bold transition-all" oninput="updateSimulation()">
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="flex flex-col gap-5 bg-[#121c32]/40 border border-slate-800/60 rounded-xl p-5 transition-all" id="slider-container">
+            <h3 class="text-xs font-bold text-slate-300 border-b border-slate-700 pb-2 mb-1">AI 지표 조작 (변동 시너지 분석)</h3>
+            <div>
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-bold text-emerald-400">환경(E) 혁신성/효율성</span>
+                <span class="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300" id="val-e">50</span>
+              </div>
+              <input type="range" id="sim-e" min="0" max="100" value="50" class="dark-slider" oninput="updateSimulation()">
+            </div>
+            <div>
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-bold text-blue-400">사회(S) 인적자본/생산성</span>
+                <span class="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300" id="val-s">50</span>
+              </div>
+              <input type="range" id="sim-s" min="0" max="100" value="50" class="dark-slider slider-blue" oninput="updateSimulation()">
+            </div>
+            <div>
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-bold text-indigo-400">지배구조(G) 투명성</span>
+                <span class="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300" id="val-g">50</span>
+              </div>
+              <input type="range" id="sim-g" min="0" max="100" value="50" class="dark-slider slider-indigo" oninput="updateSimulation()">
+            </div>
+            <div>
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-bold text-rose-400 flex items-center gap-1.5"><i class="ph ph-warning-octagon"></i> 규제/전환 리스크</span>
+                <span class="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300" id="val-r">50</span>
+              </div>
+              <input type="range" id="sim-r" min="0" max="100" value="50" class="dark-slider slider-rose" oninput="updateSimulation()">
+            </div>
+            <button onclick="resetSimulation()" class="mt-2 w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-xs font-bold rounded-lg transition-colors border border-slate-700 text-slate-300">
+              AI 초기 평가값으로 복원
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Simulator Right: Dashboards -->
+      <div class="flex-1 flex flex-col gap-4 overflow-y-auto dark-scrollbar pb-10 lg:pb-0 h-auto lg:h-full">
+        
+        <!-- KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-shrink-0">
+          <div class="bg-[#0b1121] border border-slate-800 rounded-2xl p-6 shadow-lg relative overflow-hidden group">
+            <h3 class="text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">현재 시가총액 (Baseline)</h3>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-base text-slate-500 font-bold">₩</span>
+              <span class="text-3xl font-black text-slate-300 font-mono tracking-tight" id="sim-current-cap">30,000</span>
+              <span class="text-sm text-slate-500 font-bold">억</span>
+            </div>
+          </div>
+          
+          <div class="bg-gradient-to-br from-[#0b1121] to-[#081229] border border-blue-900/50 rounded-2xl p-6 shadow-xl relative overflow-hidden sm:col-span-2">
+            <div class="absolute -right-8 -top-8 w-40 h-40 bg-blue-500/10 rounded-full blur-2xl"></div>
+            <div class="flex flex-col sm:flex-row justify-between sm:items-end mb-1">
+              <div>
+                <h3 class="text-xs font-bold text-blue-400 flex items-center gap-1.5 uppercase tracking-wider mb-2">
+                  <i class="ph ph-lightning-fill"></i> 예상 시가총액 (Projected)
+                </h3>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="text-base font-bold text-blue-500">₩</span>
+                  <span class="text-4xl font-black text-white font-mono tracking-tight" id="sim-projected-cap">30,000</span>
+                  <span class="text-base font-bold text-blue-500">억</span>
+                </div>
+              </div>
+              <div class="text-right mt-3 sm:mt-0">
+                <span class="text-xs text-slate-400 block mb-1">가치 변동률</span>
+                <span class="text-3xl font-black text-slate-400 font-mono tracking-tight" id="sim-change-val">0.0%</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800/80 flex justify-between items-center relative z-10">
+               <span class="text-xs text-slate-400 font-bold">1주당 예상 목표 주가</span>
+               <span class="text-base font-black text-emerald-300 font-mono">₩ <span id="sim-projected-price">50,000</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart and Details -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 flex-1 min-h-[400px]">
+          
+          <div class="bg-[#0b1121] border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col h-full">
+            <h3 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2">
+              <i class="ph ph-polygon text-indigo-400 text-lg"></i> AI 분석 기반 다면 평가 차트
+            </h3>
+            <div class="flex-1 relative w-full h-full min-h-[250px]">
+              <canvas id="esgRadarChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-[#0b1121] border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col h-full">
+            <h3 class="text-sm font-bold text-slate-200 mb-4 flex items-center gap-2 border-b border-slate-800 pb-3">
+              <i class="ph ph-calculator text-emerald-400 text-lg"></i> 재무 역학 (DCF 모형) 추정 결과
+            </h3>
+            
+            <div class="flex-1 flex flex-col justify-between gap-4">
+              <div id="sim-insight-message" class="text-xs text-slate-400 leading-relaxed font-medium bg-[#121c32]/50 p-4 rounded-xl border border-slate-800 flex-1">
+                AI 분석이 완료되면 재무적 통찰이 제공됩니다.
+              </div>
+
+              <div class="grid grid-cols-1 gap-3 mt-auto">
+                <div class="flex justify-between items-center p-3.5 bg-[#121c32]/50 rounded-xl border border-slate-700/50">
+                  <span class="text-xs text-slate-400 font-bold">할인율 / 자본비용 (WACC)</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-slate-600 line-through font-mono">8.50%</span>
+                    <span class="text-base font-black text-slate-200 font-mono" id="sim-out-wacc">8.50%</span>
+                  </div>
+                </div>
+                
+                <div class="flex justify-between items-center p-3.5 bg-[#121c32]/50 rounded-xl border border-slate-700/50">
+                  <span class="text-xs text-slate-400 font-bold">잉여현금흐름 변동치 (FCF)</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-slate-600 line-through font-mono">1,000</span>
+                    <span class="text-base font-black text-slate-200 font-mono" id="sim-out-fcf">1,000</span>
+                  </div>
+                </div>
+
+                <div class="flex justify-between items-center p-3.5 bg-[#121c32]/50 rounded-xl border border-slate-700/50">
+                  <span class="text-xs text-slate-400 font-bold">현금흐름 영구성장률 (g)</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-slate-600 line-through font-mono">2.00%</span>
+                    <span class="text-base font-black text-slate-200 font-mono" id="sim-out-g">2.00%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- SCRIPT SECTION (Global Functions & Initialization) -->
+  <!-- ========================================================================= -->
+  <script>
+    // --- 0. Global Utilities & State ---
+    const generateId = () => `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    
+    const safeText = (val) => {
+      try {
+        if (!val) return '';
+        if (typeof val === 'string' || typeof val === 'number') return String(val);
+        if (Array.isArray(val)) return val.map(safeText).join(' / ');
+        if (typeof val === 'object') return Object.values(val).map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join(' - ');
+        return String(val);
+      } catch (e) { return ''; }
+    };
+    
+    const safeArray = (val) => {
+      try {
+        if (!val) return [];
+        if (Array.isArray(val)) return val.map(safeText);
+        if (typeof val === 'string') return [val];
+        if (typeof val === 'object') return Object.values(val).map(safeText);
+        return [];
+      } catch (e) { return []; }
+    };
+
+    const parseSafeJSON = (rawText) => {
+      try { return JSON.parse(rawText); } 
+      catch (e1) {
+        try {
+          const cleanedText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+          return JSON.parse(cleanedText);
+        } catch (e2) { throw new Error("AI가 반환한 데이터 형식이 올바르지 않습니다."); }
+      }
+    };
+
+    let simChart;
+    let aiBaseScores = { e: 50, s: 50, g: 50, r: 50 }; // 초기 지표 50
+    let isChartInitialized = false;
+    
+    // 앱 상태 (완전한 빈 깡통으로 시작)
+    const state = {
+      documents: [
+        { id: generateId(), name: '', content: '' }
+      ],
+      isProcessing: false, 
+      isExtracting: false, 
+      error: null, 
+      result: null 
+    };
+
+    // DOMContentLoaded 시 실행
+    document.addEventListener("DOMContentLoaded", () => {
+      renderDocuments();
+      updateUI();
+      
+      // 메인 탭 초기화
+      const mainTabBtns = document.querySelectorAll('.main-tab-btn');
+      mainTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchMainView(btn.dataset.view));
+      });
+
+      // 모바일 탭 초기화
+      const mobileBtns = document.querySelectorAll('.mobile-tab-btn');
+      mobileBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          mobileBtns.forEach(b => {
+            b.classList.remove('text-blue-600', 'border-blue-600', 'bg-blue-50/30');
+            b.classList.add('text-slate-500', 'border-transparent');
+          });
+          e.target.classList.remove('text-slate-500', 'border-transparent');
+          e.target.classList.add('text-blue-600', 'border-blue-600', 'bg-blue-50/30');
+          switchMainView(e.target.dataset.mtab);
+        });
+      });
+
+      // 결과 화면의 서브 탭 이벤트 등록
+      const subTabBtns = document.querySelectorAll('.sub-tab-btn');
+      subTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchSubTab(btn.dataset.tab));
+      });
+    });
+
+    // ==========================================
+    // 1.5 Main View Switcher Logic (3 Tabs)
+    // ==========================================
+    function switchMainView(viewName) {
+      // 1. 데스크톱 버튼 스타일 업데이트
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        if (btn.dataset.view === viewName) {
+          btn.classList.add('bg-white', 'text-blue-700', 'shadow-sm', 'border-slate-200/50');
+          btn.classList.remove('text-slate-500', 'hover:text-slate-800', 'border-transparent');
+        } else {
+          btn.classList.remove('bg-white', 'text-blue-700', 'shadow-sm', 'border-slate-200/50');
+          btn.classList.add('text-slate-500', 'hover:text-slate-800', 'border-transparent');
+        }
+      });
+
+      // 2. 모바일 버튼 스타일 연동 업데이트
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        if (btn.dataset.mtab === viewName) {
+          btn.classList.remove('text-slate-500', 'border-transparent');
+          btn.classList.add('text-blue-600', 'border-blue-600', 'bg-blue-50/30');
+        } else {
+          btn.classList.remove('text-blue-600', 'border-blue-600', 'bg-blue-50/30');
+          btn.classList.add('text-slate-500', 'border-transparent');
+        }
+      });
+
+      // 3. 화면 노출/숨김 업데이트
+      const views = ['input', 'result', 'simulator'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (v === viewName) {
+          el.classList.remove('hidden', 'mobile-hidden');
+          el.classList.add('mobile-flex');
+          el.classList.add(v === 'simulator' ? 'flex' : 'flex'); // simulator uses flex-row on lg
+          
+          if(v === 'result') {
+            if(state.result) {
+              document.getElementById('empty-state').classList.add('hidden');
+              document.getElementById('result-view-content').classList.remove('hidden', 'opacity-0');
+            } else {
+              document.getElementById('empty-state').classList.remove('hidden');
+              document.getElementById('result-view-content').classList.add('hidden', 'opacity-0');
+            }
+          }
+
+          if (v === 'simulator' && !isChartInitialized) {
+            initChart();
+            updateSimulation();
+            isChartInitialized = true;
+          }
+        } else {
+          el.classList.add('hidden', 'mobile-hidden');
+          el.classList.remove('flex', 'mobile-flex');
+        }
+      });
+
+      if(viewName === 'simulator') {
+         document.getElementById('simulator-badge').classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 2. Document Analysis Input/Extraction
+    // ==========================================
+    const apiKey = ""; 
+    const getApiKey = () => {
+      const deskKey = document.getElementById('local-api-key')?.value?.trim();
+      const mobKey = document.getElementById('local-api-key-mobile')?.value?.trim();
+      return deskKey || mobKey || apiKey;
+    };
+
+    const els = {
+      docList: document.getElementById('document-list'), docCount: document.getElementById('doc-count-badge'),
+      btnAddDoc: document.getElementById('btn-add-doc'), fileInput: document.getElementById('file-upload-input'),
+      uploadIdle: document.getElementById('upload-idle'), uploadLoading: document.getElementById('upload-loading'),
+      errorMsg: document.getElementById('error-message'), errorText: document.getElementById('error-text'),
+      btnAnalyze: document.getElementById('btn-analyze'), analyzeIcon: document.getElementById('analyze-icon'), analyzeText: document.getElementById('analyze-text')
+    };
+
+    function updateUI() {
+      els.docCount.textContent = state.documents.filter(d => d.content.trim()).length;
+      
+      if (state.error) {
+        els.errorMsg.classList.remove('hidden');
+        els.errorText.textContent = state.error;
+      } else {
+        els.errorMsg.classList.add('hidden');
+      }
+
+      if (state.isExtracting) {
+        els.uploadIdle.classList.add('hidden'); els.uploadLoading.classList.remove('hidden'); els.fileInput.disabled = true;
+      } else {
+        els.uploadIdle.classList.remove('hidden'); els.uploadLoading.classList.add('hidden'); els.fileInput.disabled = false;
+      }
+
+      if (state.isProcessing || state.isExtracting) {
+        els.btnAnalyze.disabled = true;
+        els.analyzeIcon.className = "ph ph-spinner-gap text-lg animate-spin";
+        els.analyzeText.textContent = state.isExtracting ? "문서 데이터 추출 중..." : "AI 가치 분석 중...";
+      } else {
+        els.btnAnalyze.disabled = false;
+        els.analyzeIcon.className = "ph ph-magic-wand text-lg group-hover:scale-110 transition-transform";
+        els.analyzeText.textContent = "재무-비재무 교차 분석 및 시뮬레이터 연동 실행";
+      }
+    }
+
+    function renderDocuments() {
+      els.docList.innerHTML = '';
+      state.documents.forEach((doc) => {
+        const docEl = document.createElement('div');
+        docEl.className = "group border border-slate-200/80 rounded-xl p-3 bg-white hover:border-blue-300 transition-all shadow-sm";
+        docEl.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5 flex-1 truncate">
+              <i class="ph ph-file-text text-slate-400 group-hover:text-blue-500 text-base"></i>
+              <input type="text" class="text-xs font-bold text-slate-700 bg-transparent border-none p-0 focus:outline-none w-full" value="${doc.name}" placeholder="보고서명 입력 (자동 추출)" onchange="updateDocName('${doc.id}', this.value)" />
+            </div>
+            <button onclick="removeDoc('${doc.id}')" class="opacity-0 group-hover:opacity-100 p-1 hover:bg-rose-50 text-slate-300 hover:text-rose-500 rounded"><i class="ph ph-trash text-base"></i></button>
+          </div>
+          <textarea class="w-full h-20 text-[10px] p-2 bg-slate-50 border border-slate-100 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-300 resize-none custom-scrollbar text-slate-600 leading-relaxed" placeholder="이곳에 내용을 직접 입력하거나 붙여넣어주세요." oninput="updateDocContent('${doc.id}', this.value)">${doc.content}</textarea>
+        `;
+        els.docList.appendChild(docEl);
+      });
+      updateUI();
+    }
+
+    window.updateDocName = (id, name) => { const doc = state.documents.find(d => d.id === id); if(doc) doc.name = name; };
+    window.updateDocContent = (id, content) => { const doc = state.documents.find(d => d.id === id); if(doc) doc.content = content; updateUI(); };
+    window.removeDoc = (id) => {
+      state.documents = state.documents.filter(doc => doc.id !== id);
+      if(state.documents.length === 0) state.documents.push({ id: generateId(), name: '새 문서', content: '' });
+      renderDocuments();
+    };
+    els.btnAddDoc.addEventListener('click', () => { state.documents.push({ id: generateId(), name: `새 문서 ${state.documents.length + 1}`, content: '' }); renderDocuments(); });
+
+    // 초고속 병렬 추출 및 라이브러리 연동
+    const fetchWithRetry = async (url, options, retries = 5, delay = 1000) => {
+      try {
+        const res = await fetch(url, options);
+        if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
+        return res;
+      } catch (err) {
+        if (retries > 0) { await new Promise(r => setTimeout(r, delay)); return fetchWithRetry(url, options, retries - 1, delay * 2); }
+        throw err;
+      }
+    };
+
+    const extractContentWithGemini = async (file) => {
+      const base64Data = await new Promise((resolve) => {
+        const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.readAsDataURL(file);
+      });
+      let mimeType = file.type;
+      if (!mimeType) {
+         if (file.name.match(/\.pdf$/i)) mimeType = 'application/pdf';
+         else if (file.name.match(/\.jpe?g$/i)) mimeType = 'image/jpeg';
+         else if (file.name.match(/\.png$/i)) mimeType = 'image/png';
+         else mimeType = 'application/pdf'; 
+      }
+      const response = await fetchWithRetry(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${getApiKey()}`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "텍스트 모두 추출." }, { inlineData: { mimeType: mimeType, data: base64Data } }] }] }) }
+      );
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message);
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    };
+
+    els.fileInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (files.length === 0) return;
+      state.isExtracting = true; state.error = null; updateUI(); 
+
+      try {
+        // 개별 파일 처리 시 예외를 잡아 개별적으로만 실패 처리함
+        const extractionPromises = files.map(async (file) => {
+          let content = '';
+          const ext = file.name.split('.').pop().toLowerCase();
+          try {
+            // 1. Text & CSV Files
+            if (['txt', 'md', 'csv', 'json', 'xml', 'html'].includes(ext) || file.type.startsWith('text/')) {
+              content = await file.text();
+            } 
+            // 2. Word Files (Mammoth)
+            else if (['docx'].includes(ext) && window.mammoth) {
+              const arrayBuffer = await file.arrayBuffer();
+              const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+              content = result.value;
+            } 
+            // 3. Excel Files (SheetJS)
+            else if (['xlsx', 'xls'].includes(ext) && window.XLSX) {
+              const arrayBuffer = await file.arrayBuffer();
+              const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+              workbook.SheetNames.forEach(sheetName => {
+                  const txt = XLSX.utils.sheet_to_csv(workbook.Sheets[sheetName]);
+                  content += `\n--- Sheet: ${sheetName} ---\n${txt}\n`;
+              });
+            } 
+            // 4. PDF, Images -> Gemini
+            else if (['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic'].includes(ext) || file.type === 'application/pdf' || file.type.startsWith('image/')) {
+              content = await extractContentWithGemini(file);
+            } 
+            // 5. Unsupported Formats
+            else {
+              content = `[지원되지 않는 파일 형식(${ext})입니다. 내용을 이 영역에 직접 복사하여 붙여넣어 주세요.]`;
+            }
+          } catch (err) { 
+            console.error("추출 에러:", err);
+            content = `[시스템 알림: 텍스트 추출에 실패했습니다. (${err.message}) 내용을 직접 복사하여 붙여넣어 주세요.]`; 
+          }
+          return { id: generateId(), name: file.name, content: content, status: 'success' };
+        });
+
+        const newDocs = await Promise.all(extractionPromises);
+        const filtered = state.documents.filter(d => d.content.trim() !== '' || (d.id === 'init' && d.content === ''));
+        const finalDocs = [...filtered, ...newDocs].filter(d => d.id !== 'init' || d.content !== '');
+        state.documents = finalDocs.length === 0 ? [{ id: generateId(), name: '새 문서', content: '' }] : finalDocs;
+      } catch (err) { state.error = `추출 프로세스 오류: ${err.message}`; } 
+      finally { state.isExtracting = false; e.target.value = ''; renderDocuments(); }
+    });
+
+
+    // ==========================================
+    // 3. AI Analysis Execution
+    // ==========================================
+    els.btnAnalyze.addEventListener('click', async () => {
+      const validDocs = state.documents.filter(d => d.content.trim());
+      if (validDocs.length === 0) { state.error = '데이터를 입력해주세요.'; updateUI(); return; }
+
+      state.isProcessing = true; state.error = null; updateUI();
+      const combinedText = validDocs.map((doc, idx) => `### 문서 ${idx + 1}: ${doc.name}\n${doc.content}`).join('\n\n---\n\n');
+
+      const systemPrompt = `전문가: ESG 재무 컨설턴트.
+      1. 재무-비재무 교차 분석 필수.
+      2. KSSB 제1,2호 진단. SWOT, BSC 각각 3개 이상 구체적 서술.
+      3. revised_report: 마크다운 개요 작성. [문제점], [솔루션], [기대효과] 뱃지 포함.
+      4. esg_scores: 문서를 바탕으로 E, S, G, Risk 경쟁력을 0~100 숫자로 엄격히 평가 (기본 50점).`;
+      
+      const schema = {
+        type: "OBJECT", properties: {
+          kssb_evaluation: { type: "OBJECT", properties: { governance: { type: "STRING" }, strategy: { type: "STRING" }, risk_management: { type: "STRING" }, metrics_targets: { type: "STRING" } } },
+          swot: { type: "OBJECT", properties: { strengths: { type: "ARRAY", items: { type: "STRING" } }, weaknesses: { type: "ARRAY", items: { type: "STRING" } }, opportunities: { type: "ARRAY", items: { type: "STRING" } }, threats: { type: "ARRAY", items: { type: "STRING" } } } },
+          bsc: { type: "OBJECT", properties: { financial: { type: "ARRAY", items: { type: "STRING" } }, customer: { type: "ARRAY", items: { type: "STRING" } }, internal_process: { type: "ARRAY", items: { type: "STRING" } }, learning_growth: { type: "ARRAY", items: { type: "STRING" } } } },
+          executive_summary: { type: "STRING" }, revised_report: { type: "STRING" },
+          esg_scores: { type: "OBJECT", properties: { e_score: { type: "INTEGER" }, s_score: { type: "INTEGER" }, g_score: { type: "INTEGER" }, risk_score: { type: "INTEGER" } } }
+        }
+      };
+
+      try {
+        const response = await fetchWithRetry(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${getApiKey()}`,
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: combinedText }] }], systemInstruction: { parts: [{ text: systemPrompt }] }, generationConfig: { responseMimeType: "application/json", responseSchema: schema } }) }
+        );
+        const data = await response.json();
+        if (data.error) throw new Error(data.error.message);
+        
+        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        state.result = parseSafeJSON(rawText);
+        
+        // 결과 렌더링
+        renderResult(); 
+        
+        // AI Sync to Simulator parameters
+        if(state.result.esg_scores) {
+          aiBaseScores.e = state.result.esg_scores.e_score || 50;
+          aiBaseScores.s = state.result.esg_scores.s_score || 50;
+          aiBaseScores.g = state.result.esg_scores.g_score || 50;
+          aiBaseScores.r = state.result.esg_scores.risk_score || 50;
+          
+          document.getElementById('sim-e').value = aiBaseScores.e;
+          document.getElementById('sim-s').value = aiBaseScores.s;
+          document.getElementById('sim-g').value = aiBaseScores.g;
+          document.getElementById('sim-r').value = aiBaseScores.r;
+          
+          if(isChartInitialized) updateSimulation();
+          
+          // Badge & Visual Sync changes
+          const badge = document.getElementById('ai-sync-badge');
+          const text = document.getElementById('ai-sync-text');
+          const dot = document.getElementById('ai-sync-dot');
+          const navBadge = document.getElementById('simulator-badge');
+          
+          text.textContent = 'AI Synced';
+          badge.classList.replace('text-slate-500', 'text-emerald-400');
+          badge.classList.replace('bg-slate-800/50', 'bg-emerald-500/10');
+          badge.classList.replace('border-slate-700/50', 'border-emerald-500/30');
+          dot.classList.replace('bg-slate-500', 'bg-emerald-400');
+          dot.classList.add('animate-pulse');
+          navBadge.classList.remove('hidden');
+
+          const container = document.getElementById('slider-container');
+          container.classList.add('synced-glow');
+          setTimeout(() => container.classList.remove('synced-glow'), 6000);
+        }
+
+        // 자동으로 2번 탭(Result View)으로 이동
+        switchMainView('result');
+        switchSubTab('report');
+
+      } catch (err) { state.error = err.message; updateUI(); } 
+      finally { state.isProcessing = false; updateUI(); }
+    });
+
+    // ==========================================
+    // 4. Result Tab & Layout Rendering
+    // ==========================================
+    function renderResult() {
+      if (!state.result) return;
+      const res = state.result;
+
+      // 1. Report 탭
+      let htmlReport = safeText(res.revised_report)
+        .replace(/^###\s(.*$)/gim, '<h3 class="mt-4 mb-1.5 text-indigo-700 flex items-center gap-1.5">$1</h3>')
+        .replace(/^##\s(.*$)/gim, '<h2 class="mt-5 mb-2">$1</h2>')
+        .replace(/^\d+\.\s(.*$)/gim, '<h3 class="mt-3 mb-1" style="color:#1e293b;">$1</h3>')
+        .replace(/^\*\s(.*$)/gim, '<li>$1</li>').replace(/^-\s(.*$)/gim, '<li>$1</li>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\[문제점\]/g, '<span class="text-rose-700 font-bold bg-rose-100/80 px-1.5 py-0.5 rounded text-[10px] mr-1 border border-rose-200 tracking-tight">[문제점]</span>')
+        .replace(/\[솔루션\]/g, '<span class="text-emerald-700 font-bold bg-emerald-100/80 px-1.5 py-0.5 rounded text-[10px] mr-1 border border-emerald-200 tracking-tight">[솔루션]</span>')
+        .replace(/\[기대효과\]/g, '<span class="text-blue-700 font-bold bg-blue-100/80 px-1.5 py-0.5 rounded text-[10px] mr-1 border border-blue-200 tracking-tight">[기대효과]</span>');
+      
+      document.getElementById('report-html-container').innerHTML = htmlReport;
+      document.getElementById('kssb-summary').textContent = safeText(res.executive_summary);
+      
+      // 2. KSSB 탭
+      const kssbCards = [
+        { title: '거버넌스 (Governance)', icon: 'ph-users-three', text: safeText(res.kssb_evaluation?.governance), colorClass: 'bg-white border-blue-100 text-blue-900', iconColor: 'text-blue-500', headerBg: 'bg-blue-50' },
+        { title: '전략 (Strategy)', icon: 'ph-target', text: safeText(res.kssb_evaluation?.strategy), colorClass: 'bg-white border-indigo-100 text-indigo-900', iconColor: 'text-indigo-500', headerBg: 'bg-indigo-50' },
+        { title: '위험관리 (Risk)', icon: 'ph-shield-warning', text: safeText(res.kssb_evaluation?.risk_management), colorClass: 'bg-white border-orange-100 text-orange-900', iconColor: 'text-orange-500', headerBg: 'bg-orange-50' },
+        { title: '지표/목표 (Metrics)', icon: 'ph-chart-line', text: safeText(res.kssb_evaluation?.metrics_targets), colorClass: 'bg-white border-emerald-100 text-emerald-900', iconColor: 'text-emerald-500', headerBg: 'bg-emerald-50' }
+      ];
+      document.getElementById('kssb-cards').innerHTML = kssbCards.map(c => `
+        <div class="rounded-xl border ${c.colorClass} shadow-sm overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow">
+          <div class="${c.headerBg} px-4 py-3 border-b border-inherit flex items-center gap-2"><i class="ph ${c.icon} ${c.iconColor} text-base"></i><h4 class="font-bold text-[11px] sm:text-xs uppercase tracking-tight">${c.title}</h4></div>
+          <div class="p-4 flex-1 bg-white/50"><p class="text-[11px] sm:text-xs leading-relaxed font-medium whitespace-pre-wrap">${c.text}</p></div>
+        </div>`).join('');
+
+      // 3. SWOT 탭
+      const renderSwotList = (items) => `<ul class="space-y-1.5 flex-1">${items.map(item => `<li class="text-[11px] flex items-start gap-1.5 leading-relaxed font-medium"><i class="ph ph-check mt-0.5 opacity-50 text-xs"></i><span class="flex-1">${item}</span></li>`).join('')}</ul>`;
+      document.getElementById('swot-matrix').innerHTML = `
+        <div class="p-5 md:border-r border-b border-slate-300 bg-blue-50/40 hover:bg-blue-50 flex flex-col transition-colors">
+          <h4 class="font-extrabold text-[12px] text-blue-900 mb-3 border-b border-blue-200 pb-1.5 uppercase">Strengths (강점)</h4>
+          ${renderSwotList(safeArray(res.swot?.strengths))}
+        </div>
+        <div class="p-5 border-b border-slate-300 bg-rose-50/40 hover:bg-rose-50 flex flex-col transition-colors">
+          <h4 class="font-extrabold text-[12px] text-rose-900 mb-3 border-b border-rose-200 pb-1.5 uppercase">Weaknesses (약점)</h4>
+          ${renderSwotList(safeArray(res.swot?.weaknesses))}
+        </div>
+        <div class="p-5 md:border-r border-slate-300 bg-emerald-50/40 hover:bg-emerald-50 flex flex-col transition-colors">
+          <h4 class="font-extrabold text-[12px] text-emerald-900 mb-3 border-b border-emerald-200 pb-1.5 uppercase">Opportunities (기회)</h4>
+          ${renderSwotList(safeArray(res.swot?.opportunities))}
+        </div>
+        <div class="p-5 bg-orange-50/40 hover:bg-orange-50 flex flex-col transition-colors">
+          <h4 class="font-extrabold text-[12px] text-orange-900 mb-3 border-b border-orange-200 pb-1.5 uppercase">Threats (위협)</h4>
+          ${renderSwotList(safeArray(res.swot?.threats))}
+        </div>
+      `;
+
+      // 4. BSC 탭
+      const bscs = [
+        { title: '재무적 관점 (Financial)', items: safeArray(res.bsc?.financial), colorClass: 'border-blue-500 bg-blue-50 text-blue-900', icon: 'ph-coins' },
+        { title: '고객 관점 (Customer)', items: safeArray(res.bsc?.customer), colorClass: 'border-indigo-500 bg-indigo-50 text-indigo-900', icon: 'ph-users' },
+        { title: '내부 프로세스 (Internal Process)', items: safeArray(res.bsc?.internal_process), colorClass: 'border-amber-500 bg-amber-50 text-amber-900', icon: 'ph-gear' },
+        { title: '학습 및 성장 (Learning & Growth)', items: safeArray(res.bsc?.learning_growth), colorClass: 'border-emerald-500 bg-emerald-50 text-emerald-900', icon: 'ph-plant' }
+      ];
+      document.getElementById('bsc-chain').innerHTML = bscs.map((b, idx) => `
+        <div class="relative bsc-item flex-1 flex items-center">
+          <div class="bsc-line w-full">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 p-4 bg-white border-l-4 ${b.colorClass.split(' ')[0]} shadow-sm rounded-r-xl w-full relative z-10 hover:shadow-md transition-shadow">
+              <div class="flex items-center gap-2 w-full sm:w-48 flex-shrink-0">
+                <div class="p-2 rounded-lg ${b.colorClass.split(' ')[1]}"><i class="ph ${b.icon} text-xl ${b.colorClass.split(' ')[2]}"></i></div>
+                <h4 class="font-bold text-xs ${b.colorClass.split(' ')[2]}">${b.title}</h4>
+              </div>
+              <ul class="flex-1 flex flex-col gap-1.5 w-full border-t sm:border-t-0 sm:border-l border-slate-100 pt-2 sm:pt-0 sm:pl-4">
+                ${b.items.map(item => `<li class="text-[11px] sm:text-xs text-slate-700 flex items-start gap-1 font-medium"><i class="ph ph-caret-right text-slate-400 mt-0.5"></i> ${item}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+          ${idx < 3 ? `<div class="absolute left-6 -bottom-3 z-20 text-slate-300 hidden sm:block text-lg"><i class="ph ph-arrow-down-bold"></i></div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function switchSubTab(tabId) {
+      document.querySelectorAll('.sub-tab-btn').forEach(nav => {
+        if (nav.dataset.tab === tabId) {
+          nav.classList.add('border-blue-600', 'text-blue-700', 'bg-blue-50/50');
+          nav.classList.remove('border-transparent', 'text-slate-500', 'hover:bg-slate-50', 'hover:text-slate-800');
+        } else {
+          nav.classList.remove('border-blue-600', 'text-blue-700', 'bg-blue-50/50');
+          nav.classList.add('border-transparent', 'text-slate-500', 'hover:bg-slate-50', 'hover:text-slate-800');
+        }
+      });
+      document.querySelectorAll('.sub-tab-content').forEach(content => {
+        content.id === `tab-content-${tabId}` ? content.classList.remove('hidden') : content.classList.add('hidden');
+      });
+    }
+
+    window.copyReport = () => {
+      if (!state.result || !state.result.revised_report) return;
+      const ta = document.createElement("textarea"); ta.value = safeText(state.result.revised_report);
+      ta.style.position = "fixed"; document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand('copy') ? alert("성공적으로 복사되었습니다.") : alert("복사 실패"); } catch(e){} document.body.removeChild(ta);
+    };
+
+    // ==========================================
+    // 5. Value Simulator (Stock Price Logic & Chart)
+    // ==========================================
+    function initChart() {
+      const ctx = document.getElementById('esgRadarChart').getContext('2d');
+      Chart.defaults.color = 'rgba(148, 163, 184, 0.6)';
+      Chart.defaults.font.family = "'Pretendard', 'Inter', sans-serif";
+      Chart.defaults.font.size = 10;
+
+      simChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['환경(E)', '사회(S)', '지배구조(G)', '가치창출', '위험통제'],
+          datasets: [{
+            label: '초기 진단',
+            data: [aiBaseScores.e, aiBaseScores.s, aiBaseScores.g, 50, 50],
+            backgroundColor: 'rgba(51, 65, 85, 0.2)',
+            borderColor: 'rgba(100, 116, 139, 0.5)',
+            borderWidth: 1, pointRadius: 0
+          }, {
+            label: '시뮬레이션',
+            data: [50, 50, 50, 50, 50],
+            backgroundColor: 'rgba(52, 211, 153, 0.2)',
+            borderColor: 'rgba(52, 211, 153, 1)',
+            borderWidth: 1.5, pointBackgroundColor: '#0f172a', pointBorderColor: 'rgba(52, 211, 153, 1)', pointBorderWidth: 1.5, pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            r: {
+              angleLines: { color: 'rgba(51, 65, 85, 0.3)' },
+              grid: { color: 'rgba(51, 65, 85, 0.3)', circular: true },
+              pointLabels: { color: 'rgba(148, 163, 184, 0.9)', font: { weight: 'bold', size: 11 } },
+              ticks: { display: false, min: 0, max: 100, stepSize: 25 }
+            }
+          },
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', padding: 8, cornerRadius: 6 } }
+        }
+      });
+    }
+
+    function updateSimulation() {
+      if(!simChart) return;
+
+      const e = parseInt(document.getElementById('sim-e').value);
+      const s = parseInt(document.getElementById('sim-s').value);
+      const g = parseInt(document.getElementById('sim-g').value);
+      const r = parseInt(document.getElementById('sim-r').value);
+
+      document.getElementById('val-e').textContent = e;
+      document.getElementById('val-s').textContent = s;
+      document.getElementById('val-g').textContent = g;
+      document.getElementById('val-r').textContent = r;
+
+      const stockPrice = parseFloat(document.getElementById('input-stock-price').value) || 0;
+      const sharesManju = parseFloat(document.getElementById('input-shares').value) || 0;
+      const baseMarketCapEok = (stockPrice * sharesManju) / 10000;
+      
+      const baseFCF = 1000; const baseWACC = 0.085; const baseG = 0.02;      
+
+      const deltaG_e = (e - 50) * 0.00015; 
+      const deltaFCF_s = (s - 50) * 4.5;
+      const deltaWACC_g = -(g - 50) * 0.0003;
+      const deltaFCF_r = -(r - 50) * 3.5;
+      const deltaWACC_r = (r - 50) * 0.00025;
+
+      let simFCF = baseFCF + deltaFCF_s + deltaFCF_r; simFCF = Math.max(100, simFCF); 
+      let simWACC = baseWACC + deltaWACC_g + deltaWACC_r; simWACC = Math.max(0.04, Math.min(0.20, simWACC)); 
+      let simG = baseG + deltaG_e; simG = Math.min(simG, simWACC - 0.01); 
+
+      const baseDcfValue = baseFCF / (baseWACC - baseG);
+      const simDcfValue = simFCF / (simWACC - simG);
+      const changePct = ((simDcfValue - baseDcfValue) / baseDcfValue) * 100;
+
+      const projectedMarketCapEok = baseMarketCapEok * (1 + (changePct / 100));
+      const projectedStockPrice = stockPrice * (1 + (changePct / 100));
+
+      document.getElementById('sim-current-cap').textContent = Math.round(baseMarketCapEok).toLocaleString();
+      document.getElementById('sim-projected-cap').textContent = Math.round(projectedMarketCapEok).toLocaleString();
+      document.getElementById('sim-projected-price').textContent = Math.round(projectedStockPrice).toLocaleString();
+      
+      const changeEl = document.getElementById('sim-change-val');
+      if (changePct > 0) {
+        changeEl.textContent = '+' + changePct.toFixed(1) + '%';
+        changeEl.className = 'text-3xl font-black text-emerald-400 font-mono tracking-tight drop-shadow-[0_0_8px_rgba(52,211,153,0.3)]';
+      } else if (changePct < 0) {
+        changeEl.textContent = changePct.toFixed(1) + '%';
+        changeEl.className = 'text-3xl font-black text-rose-400 font-mono tracking-tight drop-shadow-[0_0_8px_rgba(251,113,133,0.3)]';
+      } else {
+        changeEl.textContent = '0.0%';
+        changeEl.className = 'text-3xl font-black text-slate-400 font-mono tracking-tight';
+      }
+
+      const valueScore = Math.min(100, Math.max(0, 50 + ((simFCF - baseFCF) / baseFCF) * 100 + ((simG - baseG) / baseG) * 50));
+      const riskScore = Math.min(100, Math.max(0, 50 - ((simWACC - baseWACC) / baseWACC) * 100));
+      simChart.data.datasets[1].data = [e, s, g, valueScore, riskScore];
+      
+      const baseValueScore = Math.min(100, Math.max(0, 50 + (((baseFCF + (aiBaseScores.s-50)*4.5 - (aiBaseScores.r-50)*3.5) - baseFCF)/baseFCF)*100 + (((baseG + (aiBaseScores.e-50)*0.00015) - baseG)/baseG)*50));
+      const baseRiskScore = Math.min(100, Math.max(0, 50 - (((baseWACC - (aiBaseScores.g-50)*0.0003 + (aiBaseScores.r-50)*0.00025) - baseWACC)/baseWACC)*100));
+      simChart.data.datasets[0].data = [aiBaseScores.e, aiBaseScores.s, aiBaseScores.g, baseValueScore, baseRiskScore];
+      
+      simChart.update();
+
+      document.getElementById('sim-out-wacc').textContent = (simWACC * 100).toFixed(2) + '%';
+      document.getElementById('sim-out-fcf').textContent = Math.round(simFCF).toLocaleString();
+      document.getElementById('sim-out-g').textContent = (simG * 100).toFixed(2) + '%';
+
+      document.getElementById('sim-out-wacc').style.color = simWACC < baseWACC ? '#34d399' : (simWACC > baseWACC ? '#fb7185' : '#e2e8f0');
+      document.getElementById('sim-out-fcf').style.color = simFCF > baseFCF ? '#34d399' : (simFCF < baseFCF ? '#fb7185' : '#e2e8f0');
+      document.getElementById('sim-out-g').style.color = simG > baseG ? '#34d399' : (simG < baseG ? '#fb7185' : '#e2e8f0');
+
+      let msg = '';
+      if (!state.result) {
+        msg = `<span class="text-slate-400"><i class="ph ph-hourglass"></i> <b>AI 대기 중:</b> 1번 탭에서 분석을 완료하면 이곳에 인사이트가 표시됩니다.</span>`;
+      } else {
+        if (changePct >= 5) msg = `<span class="text-emerald-400"><i class="ph ph-rocket-launch"></i> <b>강력한 밸류에이션 리레이팅:</b> 자본비용 감소 및 성장률 프리미엄 발생</span>`;
+        else if (changePct > 0) msg = `<span class="text-blue-400"><i class="ph ph-trend-up"></i> <b>안정적 가치 제고:</b> 현금흐름 개선을 통한 점진적 가치 상승</span>`;
+        else if (changePct <= -5) msg = `<span class="text-rose-400"><i class="ph ph-warning-octagon"></i> <b>심각한 훼손:</b> 리스크 급등 및 자본비용 증가로 시가총액 하락 위험</span>`;
+        else if (changePct < 0) msg = `<span class="text-orange-400"><i class="ph ph-trend-down"></i> <b>가치 하락 주의:</b> ESG 비용이 현금흐름 개선효과 초과</span>`;
+        else msg = `<span class="text-slate-500">지표 변동이 상쇄되어 기업가치가 초기 수준을 유지합니다.</span>`;
+      }
+      document.getElementById('sim-insight-message').innerHTML = msg;
+    }
+
+    function resetSimulation() {
+      document.getElementById('sim-e').value = aiBaseScores.e;
+      document.getElementById('sim-s').value = aiBaseScores.s;
+      document.getElementById('sim-g').value = aiBaseScores.g;
+      document.getElementById('sim-r').value = aiBaseScores.r;
+      updateSimulation();
+    }
+
+    // --- Mock Search API ---
+    function searchStock() {
+      const input = document.getElementById('stock-search-input').value.trim();
+      if(!input) { alert("상장 종목명이나 코드를 입력해주세요. (예: 삼성전자)"); return; }
+      
+      const btn = document.getElementById('btn-search-stock');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<i class="ph ph-spinner animate-spin"></i> 조회중`;
+      btn.disabled = true;
+
+      setTimeout(() => {
+        let price = 10000 + Math.floor(Math.random() * 90000);
+        let shares = 1000 + Math.floor(Math.random() * 20000);
+        
+        if (input.includes("삼성") || input === "005930") { price = 82000; shares = 596978; }
+        else if (input.includes("SK") || input.includes("하이닉스") || input === "000660") { price = 185000; shares = 72800; }
+        else if (input.includes("현대") || input === "005380") { price = 245000; shares = 21153; }
+        else if (input.includes("카카오") || input === "035720") { price = 48000; shares = 44439; }
+
+        document.getElementById('input-stock-price').value = price;
+        document.getElementById('input-shares').value = shares;
+        
+        updateSimulation();
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+        
+        const badge = document.getElementById('ai-sync-badge');
+        const text = document.getElementById('ai-sync-text');
+        const dot = document.getElementById('ai-sync-dot');
+        text.textContent = '종목 연동됨';
+        badge.className = "flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-md border border-blue-500/30 transition-colors";
+        dot.className = "w-2 h-2 rounded-full bg-blue-400 animate-pulse";
+      }, 800);
+    }
+  </script>
+</body>
+</html>

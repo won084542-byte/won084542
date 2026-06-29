@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>에너지 전송 스케치 시뮬레이터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #ffffff; font-family: 'Pretendard', -apple-system, sans-serif; touch-action: none; }
+        canvas { display: block; width: 100vw; height: 100vh; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+    </style>
+    <!-- Three.js Import Map -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body class="relative w-full h-screen text-gray-800">
+
+    <!-- 모바일/데스크탑 반응형 UI 컨트롤 패널 -->
+    <div class="absolute bottom-0 left-0 w-full max-h-[45vh] overflow-y-auto md:top-6 md:left-6 md:bottom-auto md:w-80 md:max-h-[90vh] bg-white/85 backdrop-blur-lg border-t md:border border-gray-200 p-5 rounded-t-3xl md:rounded-2xl shadow-2xl z-10 transition-all duration-300">
+        
+        <div class="flex justify-between items-center mb-4">
+            <h1 class="text-lg md:text-xl font-bold text-gray-900 tracking-tight">Energy Sync Pro</h1>
+            <span class="px-2 py-1 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-full">Physics Active</span>
+        </div>
+        <p class="text-[11px] text-gray-500 mb-5 border-b border-gray-100 pb-3 leading-relaxed">
+            평면 경계를 넘나드는 에너지 파티클 시뮬레이터입니다. 환경 변수와 패널을 제어하여 물리적 변화를 관찰하세요.
+        </p>
+        
+        <div class="space-y-3">
+            <!-- 환경 제어: 빛의 세기 -->
+            <div class="bg-amber-50/50 p-2.5 rounded-xl border border-amber-100">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label class="text-[11px] font-bold text-amber-800">빛의 세기 (Light Intensity)</label>
+                    <span id="valLight" class="text-[10px] text-amber-700 font-mono bg-white px-1.5 py-0.5 rounded shadow-sm border border-amber-100">1.0x</span>
+                </div>
+                <input type="range" id="lightInput" min="0.0" max="3.0" step="0.1" value="1.0" class="w-full h-1.5 bg-amber-200 rounded-lg appearance-none cursor-pointer accent-amber-500">
+            </div>
+
+            <!-- 환경 제어: 입자 속도 -->
+            <div class="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label class="text-[11px] font-bold text-emerald-800">입자 속도 (Particle Speed)</label>
+                    <span id="valParticleSpeed" class="text-[10px] text-emerald-700 font-mono bg-white px-1.5 py-0.5 rounded shadow-sm border border-emerald-100">1.0x</span>
+                </div>
+                <input type="range" id="particleSpeedInput" min="0.1" max="3.0" step="0.1" value="1.0" class="w-full h-1.5 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+            </div>
+
+            <!-- Grid 간격 제어 -->
+            <div class="bg-blue-50/50 p-2.5 rounded-xl border border-blue-100">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label class="text-[11px] font-bold text-blue-800">Grid 간격 (Spacing)</label>
+                    <span id="valSpacing" class="text-[10px] text-blue-700 font-mono bg-white px-1.5 py-0.5 rounded shadow-sm border border-blue-100">4.8</span>
+                </div>
+                <input type="range" id="spacingInput" min="2.0" max="8.0" step="0.1" value="4.8" class="w-full h-1.5 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+            </div>
+
+            <!-- Grid Controls -->
+            <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label class="text-[11px] font-semibold text-gray-700">Grid 1 (Left)</label>
+                    <span id="val1" class="text-[10px] text-gray-500 font-mono bg-white px-1.5 py-0.5 rounded shadow-sm border border-gray-100">0.015</span>
+                </div>
+                <input type="range" id="speed1" min="-0.05" max="0.05" step="0.001" value="0.015" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-gray-700">
+            </div>
+            
+            <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label class="text-[11px] font-semibold text-gray-700">Grid 2 (Center)</label>
+                    <span id="val2" class="text-[10px] text-gray-500 font-mono bg-white px-1.5 py-0.5 rounded shadow-sm border border-gray-100">-0.020</span>
+                </div>
+                <input type="range" id="speed2" min="-0.05" max="0.05" step="0.001" value="-0.020" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-gray-700">
+            </div>
+            
+            <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label class="text-[11px] font-semibold text-gray-700">Grid 3 (Right)</label>
+                    <span id="val3" class="text-[10px] text-gray-500 font-mono bg-white px-1.5 py-0.5 rounded shadow-sm border border-gray-100">0.015</span>
+                </div>
+                <input type="range" id="speed3" min="-0.05" max="0.05" step="0.001" value="0.015" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-gray-700">
+            </div>
+        </div>
+
+        <div class="mt-4 flex gap-2">
+            <button id="toggleBtn" class="flex-2 bg-gray-100 text-gray-900 py-2.5 px-3 rounded-lg text-sm font-bold transition-colors shadow-sm">
+                재생
+            </button>
+            <button id="clearBtn" class="flex-1 bg-red-50 text-red-600 py-2.5 px-3 rounded-lg text-sm font-bold hover:bg-red-100 transition-colors border border-red-200">
+                초기화
+            </button>
+        </div>
+        <div class="mt-2 flex gap-2">
+            <button id="reportBtn" class="flex-1 bg-indigo-50 text-indigo-600 py-2.5 px-2 rounded-lg text-xs font-bold hover:bg-indigo-100 transition-colors border border-indigo-200 flex items-center justify-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                실시간 현황
+            </button>
+            <button id="summaryBtn" class="flex-1 bg-purple-600 text-white py-2.5 px-2 rounded-lg text-xs font-bold hover:bg-purple-700 transition-colors shadow-md flex items-center justify-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                종합 분석 생성
+            </button>
+        </div>
+        <div class="mt-3 text-center text-[9px] text-gray-400 hidden md:block">터치/드래그: 시점 이동 | 핀치/휠: 줌</div>
+    </div>
+
+    <!-- 빛 상호작용 분석 보고서 패널 (슬라이드 인) -->
+    <div id="reportPanel" class="fixed top-0 right-0 w-full md:w-96 h-full bg-white/95 backdrop-blur-xl shadow-[-10px_0_30px_rgba(0,0,0,0.1)] z-50 transform translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto border-l border-gray-200 flex flex-col">
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white/90 backdrop-blur z-10">
+            <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"></path><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"></path></svg>
+                실시간 세부 현황 대시보드
+            </h2>
+            <button id="closeReportBtn" class="text-gray-400 hover:text-gray-700 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        
+        <div class="p-5 space-y-5 flex-1 text-sm text-gray-600 bg-gray-50/50">
+            <!-- Grid 1 -->
+            <section class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                <h3 class="font-bold text-gray-800 mb-2 flex justify-between items-center text-[13px]">
+                    Grid 1 (좌측 평면)
+                    <span id="reportAngle1" class="text-[11px] bg-gray-100 px-2 py-0.5 rounded text-gray-600 font-mono">0.0°</span>
+                </h3>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">조도 (입사열)</span>
+                        <span id="reportLight1" class="font-mono font-bold text-amber-500">0.0%</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">활성 입자 수</span>
+                        <span id="reportCount1" class="font-mono font-bold text-indigo-600">0</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">에너지 준위</span>
+                        <span id="reportEnergy1" class="font-mono font-bold text-orange-500">0.000 J</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">평균 속도</span>
+                        <span id="reportVel1" class="font-mono font-bold text-emerald-600">0.00 u/s</span>
+                    </div>
+                </div>
+                <div id="reportState1" class="mt-2 text-[10px] text-center font-bold text-gray-400 bg-gray-50 py-1 rounded">비활성 상태</div>
+            </section>
+
+            <!-- Grid 2 -->
+            <section class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                <h3 class="font-bold text-gray-800 mb-2 flex justify-between items-center text-[13px]">
+                    Grid 2 (중앙 평면)
+                    <span id="reportAngle2" class="text-[11px] bg-gray-100 px-2 py-0.5 rounded text-gray-600 font-mono">0.0°</span>
+                </h3>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">조도 (입사열)</span>
+                        <span id="reportLight2" class="font-mono font-bold text-amber-500">0.0%</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">활성 입자 수</span>
+                        <span id="reportCount2" class="font-mono font-bold text-indigo-600">0</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">에너지 준위</span>
+                        <span id="reportEnergy2" class="font-mono font-bold text-orange-500">0.000 J</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">평균 속도</span>
+                        <span id="reportVel2" class="font-mono font-bold text-emerald-600">0.00 u/s</span>
+                    </div>
+                </div>
+                <div id="reportState2" class="mt-2 text-[10px] text-center font-bold text-gray-400 bg-gray-50 py-1 rounded">비활성 상태</div>
+            </section>
+
+            <!-- Grid 3 -->
+            <section class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                <h3 class="font-bold text-gray-800 mb-2 flex justify-between items-center text-[13px]">
+                    Grid 3 (우측 평면)
+                    <span id="reportAngle3" class="text-[11px] bg-gray-100 px-2 py-0.5 rounded text-gray-600 font-mono">0.0°</span>
+                </h3>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">조도 (입사열)</span>
+                        <span id="reportLight3" class="font-mono font-bold text-amber-500">0.0%</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">활성 입자 수</span>
+                        <span id="reportCount3" class="font-mono font-bold text-indigo-600">0</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">에너지 준위</span>
+                        <span id="reportEnergy3" class="font-mono font-bold text-orange-500">0.000 J</span>
+                    </div>
+                    <div class="bg-gray-50 p-2 rounded border border-gray-100 flex flex-col">
+                        <span class="text-gray-500 mb-0.5">평균 속도</span>
+                        <span id="reportVel3" class="font-mono font-bold text-emerald-600">0.00 u/s</span>
+                    </div>
+                </div>
+                <div id="reportState3" class="mt-2 text-[10px] text-center font-bold text-gray-400 bg-gray-50 py-1 rounded">비활성 상태</div>
+            </section>
+        </div>
+    </div>
+
+    <!-- 종합 분석 보고서 모달 (전체 화면 팝업) -->
+    <div id="summaryModal" class="fixed inset-0 z-[60] bg-gray-900/70 backdrop-blur-sm hidden flex items-center justify-center p-4 md:p-6 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[95vh] flex flex-col transform scale-95 transition-transform duration-300 overflow-hidden">
+            <!-- 헤더 -->
+            <div class="bg-gradient-to-r from-purple-700 to-indigo-600 p-5 flex justify-between items-center text-white">
+                <div>
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        정밀 종합 분석 생성 리포트
+                    </h2>
+                    <p id="summaryTimestamp" class="text-xs text-indigo-200 mt-1 font-mono">생성 기준 시간: --</p>
+                </div>
+                <button id="closeSummaryBtn" class="text-white/80 hover:text-white transition-colors bg-white/10 p-1.5 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- 본문 내용 -->
+            <div id="summaryContent" class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700 bg-gray-50 flex-1">
+                <!-- JS 동적 생성 -->
+            </div>
+            
+            <!-- 푸터 -->
+            <div class="p-4 border-t border-gray-200 bg-white flex justify-end">
+                <button id="closeSummaryFooterBtn" class="bg-gray-800 text-white px-6 py-2.5 rounded-lg text-sm font-bold hover:bg-gray-700 transition-colors shadow-sm">
+                    확인 완료
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- 1. Scene 설정 ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf8fafc); 
+        scene.fog = new THREE.FogExp2(0xf8fafc, 0.02);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 10, 7);
+        scene.add(directionalLight);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        const isMobile = window.innerWidth < 768;
+        camera.position.set(0, isMobile ? 5 : 3, isMobile ? 22 : 18);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        // [경량화] 픽셀 비율 제한으로 고해상도 디스플레이 부하 완화
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); 
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxDistance = 40;
+        controls.minDistance = 5;
+
+        // --- 2. 평면(Grid) 생성 ---
+        const grids = []; 
+        const planeWidth = 4.0;
+        const planeHeight = 4.0;
+        const halfW = planeWidth / 2;
+        const halfH = planeHeight / 2;
+
+        function createSketchPanel(x, y, z, axisTiltZ, initialTiltX) {
+            const rootGroup = new THREE.Group();
+            rootGroup.position.set(x, y, z);
+            rootGroup.rotation.z = axisTiltZ;
+            
+            const axisLength = planeHeight * 0.9;
+            const axisGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, -axisLength, 0),
+                new THREE.Vector3(0, axisLength, 0)
+            ]);
+            const axisMat = new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.8, linewidth: 2 });
+            const axisLine = new THREE.Line(axisGeo, axisMat);
+            rootGroup.add(axisLine);
+
+            // [경량화] 세그먼트 축소 (16->8)
+            const capGeo = new THREE.SphereGeometry(0.08, 8, 8);
+            const capMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+            const topCap = new THREE.Mesh(capGeo, capMat);
+            topCap.position.y = axisLength;
+            const bottomCap = new THREE.Mesh(capGeo, capMat);
+            bottomCap.position.y = -axisLength;
+            rootGroup.add(topCap);
+            rootGroup.add(bottomCap);
+
+            const spinGroup = new THREE.Group();
+            rootGroup.add(spinGroup);
+
+            const geometry = new THREE.PlaneGeometry(planeWidth, planeHeight, 4, 4);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: 0x94a3b8, 
+                wireframe: true, 
+                transparent: true, 
+                opacity: 0.8 
+            });
+            const plane = new THREE.Mesh(geometry, material);
+            plane.rotation.x = initialTiltX;
+            
+            const bgMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.2,
+                roughness: 0.5,
+                side: THREE.DoubleSide
+            });
+            const bgPlane = new THREE.Mesh(geometry, bgMaterial);
+            bgPlane.rotation.x = initialTiltX;
+            bgPlane.position.z = -0.01; 
+            
+            const localSystem = new THREE.Group();
+            localSystem.rotation.x = initialTiltX;
+
+            spinGroup.add(bgPlane);
+            spinGroup.add(plane);
+            spinGroup.add(localSystem); 
+
+            scene.add(rootGroup);
+            
+            return { rootGroup: rootGroup, spinGroup: spinGroup, localSystem: localSystem };
+        }
+
+        let currentSpacing = 4.8;
+        let currentLightIntensity = 1.0;
+        let currentSpeedMultiplier = 1.0;
+
+        grids.push(createSketchPanel(-currentSpacing, 1.2, -1.5, Math.PI / 10, Math.PI / 12));
+        grids.push(createSketchPanel(0, 0, 0.5, -Math.PI / 10, Math.PI / 24));
+        grids.push(createSketchPanel(currentSpacing, -1.2, -1.0, Math.PI / 10, Math.PI / 12));
+
+        window.gridIlluminations = [0, 0, 0];
+
+        // --- 3. 물리 엔진 (경량화 최적화) ---
+        const particles = [];
+        // [경량화] 구체 폴리곤 수 대폭 축소 (16->8)
+        const particleGeometry = new THREE.SphereGeometry(0.12, 8, 8); 
+        const haloGeometry = new THREE.SphereGeometry(0.25, 8, 8);
+        
+        const colorCold = new THREE.Color(0x3b82f6); 
+        const colorWarm = new THREE.Color(0xf97316); 
+        const colorHot = new THREE.Color(0xffffff);  
+
+        class EnergyParticle {
+            constructor() {
+                this.material = new THREE.MeshStandardMaterial({ 
+                    color: 0xffffff,
+                    emissive: colorCold.clone(),
+                    emissiveIntensity: 1.0
+                });
+                this.mesh = new THREE.Mesh(particleGeometry, this.material);
+                
+                this.haloMat = new THREE.MeshBasicMaterial({
+                    color: colorCold.clone(),
+                    transparent: true,
+                    opacity: 0.4,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                this.halo = new THREE.Mesh(haloGeometry, this.haloMat);
+                this.mesh.add(this.halo);
+
+                this.currentPlaneIndex = 1; 
+                this.x = (Math.random() - 0.5) * planeWidth * 0.8;
+                this.y = (Math.random() - 0.5) * planeHeight * 0.8;
+                
+                this.heat = 0; 
+                this.baseSpeed = 0.02 + Math.random() * 0.015; 
+                
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * this.baseSpeed;
+                this.vy = Math.sin(angle) * this.baseSpeed;
+
+                this.mesh.position.set(this.x, this.y, 0);
+                grids[this.currentPlaneIndex].localSystem.add(this.mesh);
+            }
+
+            update() {
+                const incidentLight = window.gridIlluminations[this.currentPlaneIndex];
+                const absorptionRate = 0.08; 
+                const emissionRate = 0.04;   
+                
+                this.heat += (incidentLight * absorptionRate) - (this.heat * emissionRate);
+                this.heat = Math.max(0, Math.min(1.5, this.heat)); 
+
+                const agitation = this.heat * 0.015 * currentSpeedMultiplier;
+                this.vx += (Math.random() - 0.5) * agitation;
+                this.vy += (Math.random() - 0.5) * agitation;
+
+                const speedSq = this.vx * this.vx + this.vy * this.vy;
+                const currentTargetSpeed = this.baseSpeed * (1.0 + this.heat * 2.0) * currentSpeedMultiplier;
+                const currentSpeed = Math.sqrt(speedSq);
+                
+                if (currentSpeed > 0.001) {
+                    this.vx = (this.vx / currentSpeed) * currentTargetSpeed;
+                    this.vy = (this.vy / currentSpeed) * currentTargetSpeed;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                let normalizedHeat = Math.min(1.0, this.heat);
+                if (normalizedHeat < 0.5) {
+                    this.material.emissive.lerpColors(colorCold, colorWarm, normalizedHeat * 2.0);
+                } else {
+                    this.material.emissive.lerpColors(colorWarm, colorHot, (normalizedHeat - 0.5) * 2.0);
+                }
+
+                this.haloMat.color.copy(this.material.emissive);
+                this.mesh.scale.setScalar(1.0 + this.heat * 0.3);
+
+                // --- 충돌 및 보정 ---
+                if (this.y > halfH) { this.y = halfH; this.vy *= -1; } 
+                else if (this.y < -halfH) { this.y = -halfH; this.vy *= -1; }
+
+                const TRANSFER_THRESHOLD = 3.5;
+                if (this.x > halfW) {
+                    if (this.currentPlaneIndex < 2) {
+                        const targetIndex = this.currentPlaneIndex + 1;
+                        const myWorldPos = new THREE.Vector3(halfW, this.y, 0);
+                        grids[this.currentPlaneIndex].localSystem.localToWorld(myWorldPos);
+                        const targetWorldPos = new THREE.Vector3(-halfW, this.y, 0);
+                        grids[targetIndex].localSystem.localToWorld(targetWorldPos);
+
+                        if (myWorldPos.distanceTo(targetWorldPos) < TRANSFER_THRESHOLD) {
+                            this.transferToPlane(targetIndex, -halfW + 0.05);
+                        } else {
+                            this.x = halfW; this.vx *= -1;
+                        }
+                    } else { this.x = halfW; this.vx *= -1; }
+                } else if (this.x < -halfW) {
+                    if (this.currentPlaneIndex > 0) {
+                        const targetIndex = this.currentPlaneIndex - 1;
+                        const myWorldPos = new THREE.Vector3(-halfW, this.y, 0);
+                        grids[this.currentPlaneIndex].localSystem.localToWorld(myWorldPos);
+                        const targetWorldPos = new THREE.Vector3(halfW, this.y, 0);
+                        grids[targetIndex].localSystem.localToWorld(targetWorldPos);
+
+                        if (myWorldPos.distanceTo(targetWorldPos) < TRANSFER_THRESHOLD) {
+                            this.transferToPlane(targetIndex, halfW - 0.05);
+                        } else {
+                            this.x = -halfW; this.vx *= -1;
+                        }
+                    } else { this.x = -halfW; this.vx *= -1; }
+                }
+
+                this.mesh.position.set(this.x, this.y, 0);
+                
+                // 외부 데이터 연동용 현재 절대 속도 반환
+                return currentSpeed;
+            }
+
+            transferToPlane(newIndex, newX) {
+                grids[this.currentPlaneIndex].localSystem.remove(this.mesh);
+                this.currentPlaneIndex = newIndex;
+                this.x = newX; 
+                grids[this.currentPlaneIndex].localSystem.add(this.mesh);
+                this.mesh.scale.setScalar((1.0 + this.heat * 0.3) * 1.5);
+                setTimeout(() => this.mesh.scale.setScalar(1.0 + this.heat * 0.3), 150);
+            }
+
+            dispose() {
+                if(this.mesh.parent) {
+                    this.mesh.parent.remove(this.mesh);
+                }
+                // [최종 최적화] GPU 메모리 누수 방지: 개별 생성된 재질(Material) 폐기
+                if (this.material) this.material.dispose();
+                if (this.haloMat) this.haloMat.dispose();
+            }
+        }
+
+
+        // --- 4. UI 이벤트 및 제어 ---
+        let isPlaying = false;
+        
+        const spacingInput = document.getElementById('spacingInput');
+        const valSpacing = document.getElementById('valSpacing');
+        spacingInput.addEventListener('input', (e) => {
+            currentSpacing = parseFloat(e.target.value);
+            valSpacing.textContent = currentSpacing.toFixed(1);
+        });
+
+        const lightInput = document.getElementById('lightInput');
+        const valLight = document.getElementById('valLight');
+        lightInput.addEventListener('input', (e) => {
+            currentLightIntensity = parseFloat(e.target.value);
+            valLight.textContent = currentLightIntensity.toFixed(1) + 'x';
+            directionalLight.intensity = 0.8 * currentLightIntensity;
+        });
+
+        const particleSpeedInput = document.getElementById('particleSpeedInput');
+        const valParticleSpeed = document.getElementById('valParticleSpeed');
+        particleSpeedInput.addEventListener('input', (e) => {
+            currentSpeedMultiplier = parseFloat(e.target.value);
+            valParticleSpeed.textContent = currentSpeedMultiplier.toFixed(1) + 'x';
+        });
+
+        const speedInputs = [
+            document.getElementById('speed1'),
+            document.getElementById('speed2'),
+            document.getElementById('speed3')
+        ];
+        const valDisplays = [
+            document.getElementById('val1'),
+            document.getElementById('val2'),
+            document.getElementById('val3')
+        ];
+
+        speedInputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                valDisplays[index].textContent = parseFloat(e.target.value).toFixed(3);
+            });
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            particles.forEach(p => p.dispose());
+            particles.length = 0;
+            frameCount = 0; 
+        });
+
+        const toggleBtn = document.getElementById('toggleBtn');
+        toggleBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                toggleBtn.textContent = '일시정지';
+                toggleBtn.classList.replace('bg-gray-100', 'bg-gray-900');
+                toggleBtn.classList.replace('text-gray-900', 'text-white');
+            } else {
+                toggleBtn.textContent = '재생';
+                toggleBtn.classList.replace('bg-gray-900', 'bg-gray-100');
+                toggleBtn.classList.replace('text-white', 'text-gray-900');
+            }
+        });
+
+        // 리포트 & 종합 분석 패널 제어
+        const reportBtn = document.getElementById('reportBtn');
+        const closeReportBtn = document.getElementById('closeReportBtn');
+        const reportPanel = document.getElementById('reportPanel');
+
+        const summaryBtn = document.getElementById('summaryBtn');
+        const summaryModal = document.getElementById('summaryModal');
+        const closeSummaryBtn = document.getElementById('closeSummaryBtn');
+        const closeSummaryFooterBtn = document.getElementById('closeSummaryFooterBtn');
+        const summaryContent = document.getElementById('summaryContent');
+        const summaryTimestamp = document.getElementById('summaryTimestamp');
+
+        reportBtn.addEventListener('click', () => { reportPanel.classList.remove('translate-x-full'); });
+        closeReportBtn.addEventListener('click', () => { reportPanel.classList.add('translate-x-full'); });
+
+        // --- 정밀 종합 분석 리포트 생성 로직 ---
+        function generateComprehensiveSummary() {
+            const now = new Date();
+            summaryTimestamp.textContent = `생성 기준 시간: ${now.toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit', fractionalSecondDigits: 3 })}`;
+
+            const totalParticles = particles.length;
+            let gridStats = [
+                { heatSum:0, velSum:0, maxHeat:0, count:0 },
+                { heatSum:0, velSum:0, maxHeat:0, count:0 },
+                { heatSum:0, velSum:0, maxHeat:0, count:0 }
+            ];
+            
+            particles.forEach((p, idx) => {
+                const vel = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+                const gIdx = p.currentPlaneIndex;
+                gridStats[gIdx].heatSum += p.heat;
+                gridStats[gIdx].velSum += vel;
+                gridStats[gIdx].count++;
+                if (p.heat > gridStats[gIdx].maxHeat) gridStats[gIdx].maxHeat = p.heat;
+            });
+
+            let globalMaxHeat = 0;
+            let targetGridForMax = 0;
+
+            const gridHtml = gridStats.map((stat, i) => {
+                const avgHeat = stat.count > 0 ? stat.heatSum / stat.count : 0;
+                const avgVel = stat.count > 0 ? stat.velSum / stat.count : 0;
+                if(avgHeat > globalMaxHeat) { globalMaxHeat = avgHeat; targetGridForMax = i; }
+
+                let stateText = stat.count === 0 ? '<span class="text-gray-400">비활성 (유휴 상태)</span>' :
+                                avgHeat < 0.4 ? '<span class="text-blue-600">냉각 안정화 (저에너지)</span>' :
+                                avgHeat < 0.8 ? '<span class="text-orange-600">열 흡수 활성 (가속 중)</span>' :
+                                '<span class="text-red-600 font-bold animate-pulse">임계 온도 도달 (백열광)</span>';
+
+                return `
+                    <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50/50 transition-colors">
+                        <td class="py-3 px-4 font-bold text-gray-800">Grid ${i+1}</td>
+                        <td class="py-3 px-4 text-center font-mono">${stat.count}</td>
+                        <td class="py-3 px-4 text-center font-mono text-orange-600">${avgHeat.toFixed(3)} J</td>
+                        <td class="py-3 px-4 text-center font-mono text-red-500">${stat.count > 0 ? stat.maxHeat.toFixed(3) : '-'} J</td>
+                        <td class="py-3 px-4 text-center font-mono text-emerald-600">${(avgVel * 100).toFixed(2)}</td>
+                        <td class="py-3 px-4 text-right text-[12px]">${stateText}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // AI 진단 코멘트 분기
+            let comment = `현재 총 <strong>${totalParticles}개</strong>의 파티클이 관측되었습니다. `;
+            if(totalParticles === 0) {
+                comment += '활성화된 입자가 없어 추가 분석이 불가능합니다. 재생 버튼을 눌러 에너지를 생성해주세요.';
+            } else {
+                comment += `전체 시스템에서 가장 활성화된 평면은 <strong>Grid ${targetGridForMax+1}</strong>이며, 평균 에너지 준위는 <strong>${globalMaxHeat.toFixed(3)} J</strong>입니다. `;
+                
+                if(currentLightIntensity > 2.0) comment += '광원의 세기가 매우 강하게 설정되어 있어 입자의 열역학적 팽창 및 브라운 운동(무작위 진동) 변위가 극대화되었습니다. ';
+                else if(currentLightIntensity === 0) comment += '광원이 차단되어(0.0x) 입자들이 뉴턴의 냉각 법칙에 따라 서서히 주변 환경으로 열을 방출하고 에너지를 잃고 있습니다. ';
+
+                if(currentSpacing < 3.5) comment += '또한 평면 간 거리가 임계치 이하(3.5 미만)로 좁아져, 경계면에서 양자 터널링에 가까운 빈번한 에너지 전이 현상이 발생 중입니다.';
+                else if(currentSpacing > 5.5) comment += '평면 거리가 멀어 입자가 인접 평면으로 전이하지 못하고 내부에서만 에너지를 소모하는 고립계(Isolated system) 특성이 강하게 나타납니다.';
+                else comment += '평면 간 거리가 적절하여 계(System) 전체에 걸쳐 고른 열교환과 입자 이동이 관측됩니다.';
+            }
+
+            summaryContent.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200 text-center">
+                        <div class="text-[11px] font-bold text-gray-500 mb-0.5">총 활성 파티클</div>
+                        <div class="text-2xl font-black text-indigo-600">${totalParticles}</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200 text-center">
+                        <div class="text-[11px] font-bold text-gray-500 mb-0.5">현재 간격 / 빛 세기</div>
+                        <div class="text-lg font-black text-blue-600 mt-1">${currentSpacing.toFixed(1)} <span class="text-gray-300">/</span> ${currentLightIntensity.toFixed(1)}x</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200 text-center">
+                        <div class="text-[11px] font-bold text-gray-500 mb-0.5">최고 평균 에너지 평면</div>
+                        <div class="text-2xl font-black text-orange-600">Grid ${totalParticles > 0 ? targetGridForMax + 1 : '-'}</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-gray-200 text-center">
+                        <div class="text-[11px] font-bold text-gray-500 mb-0.5">시뮬레이션 상태</div>
+                        <div class="text-lg font-black ${isPlaying ? 'text-emerald-500' : 'text-gray-400'} mt-1">${isPlaying ? '가동 중' : '일시정지'}</div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-6">
+                    <div class="bg-gray-100 p-3 border-b border-gray-200 font-bold text-gray-800 text-[13px]">
+                        평면별 정밀 물리 지표 (단위: J, u/s)
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-gray-500 text-[11px] border-b border-gray-200">
+                                    <th class="py-2 px-4 font-semibold">구분</th>
+                                    <th class="py-2 px-4 text-center font-semibold">입자 개체수</th>
+                                    <th class="py-2 px-4 text-center font-semibold">평균 에너지 준위</th>
+                                    <th class="py-2 px-4 text-center font-semibold">최고 도달 에너지</th>
+                                    <th class="py-2 px-4 text-center font-semibold">평균 이동 속력</th>
+                                    <th class="py-2 px-4 text-right font-semibold">종합 열역학 상태</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${gridHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50/70 p-5 rounded-xl border border-indigo-100">
+                    <h3 class="text-sm font-bold text-indigo-900 mb-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        동적 시스템 진단 소견
+                    </h3>
+                    <p class="text-indigo-800 leading-relaxed text-[12.5px]">${comment}</p>
+                </div>
+            `;
+            
+            summaryModal.classList.remove('hidden');
+            setTimeout(() => {
+                summaryModal.classList.remove('opacity-0');
+                summaryModal.querySelector('div').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeSummary() {
+            summaryModal.classList.add('opacity-0');
+            summaryModal.querySelector('div').classList.add('scale-95');
+            setTimeout(() => { summaryModal.classList.add('hidden'); }, 300);
+        }
+
+        summaryBtn.addEventListener('click', generateComprehensiveSummary);
+        closeSummaryBtn.addEventListener('click', closeSummary);
+        closeSummaryFooterBtn.addEventListener('click', closeSummary);
+
+        // 실시간 보고서 연동용 DOM 캐싱
+        const reportAngles = [document.getElementById('reportAngle1'), document.getElementById('reportAngle2'), document.getElementById('reportAngle3')];
+        const reportLights = [document.getElementById('reportLight1'), document.getElementById('reportLight2'), document.getElementById('reportLight3')];
+        const reportCounts = [document.getElementById('reportCount1'), document.getElementById('reportCount2'), document.getElementById('reportCount3')];
+        const reportEnergies = [document.getElementById('reportEnergy1'), document.getElementById('reportEnergy2'), document.getElementById('reportEnergy3')];
+        const reportVels = [document.getElementById('reportVel1'), document.getElementById('reportVel2'), document.getElementById('reportVel3')];
+        const reportStates = [document.getElementById('reportState1'), document.getElementById('reportState2'), document.getElementById('reportState3')];
+
+        const lightDir = new THREE.Vector3(5, 10, 7).normalize();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let frameCount = 0;
+        let particleData = []; // DOM 업데이트용 데이터 버퍼
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            grids[0].rootGroup.position.x = -currentSpacing;
+            grids[2].rootGroup.position.x = currentSpacing;
+
+            if (isPlaying) {
+                frameCount++;
+
+                if (frameCount % 10 === 0 && particles.length < 50) {
+                    particles.push(new EnergyParticle());
+                }
+
+                grids[0].spinGroup.rotation.y += parseFloat(speedInputs[0].value);
+                grids[1].spinGroup.rotation.y += parseFloat(speedInputs[1].value);
+                grids[2].spinGroup.rotation.y += parseFloat(speedInputs[2].value);
+
+                for(let i=0; i<3; i++) {
+                    const normal = new THREE.Vector3(0, 0, 1);
+                    grids[i].localSystem.getWorldDirection(normal);
+                    window.gridIlluminations[i] = Math.max(0, normal.dot(lightDir)) * currentLightIntensity;
+                }
+
+                particleData = [];
+                particles.forEach(p => {
+                    const speed = p.update();
+                    particleData.push({ idx: p.currentPlaneIndex, heat: p.heat, vel: speed });
+                });
+            }
+
+            // [경량화] 매 프레임이 아닌 10프레임(약 0.16초)마다 텍스트 업데이트 (DOM Thrashing 최소화)
+            if (isPlaying && frameCount % 10 === 0 && !reportPanel.classList.contains('translate-x-full')) {
+                let stats = [
+                    { heatSum: 0, velSum: 0, count: 0 },
+                    { heatSum: 0, velSum: 0, count: 0 },
+                    { heatSum: 0, velSum: 0, count: 0 }
+                ];
+                
+                particleData.forEach(d => {
+                    stats[d.idx].heatSum += d.heat;
+                    stats[d.idx].velSum += d.vel;
+                    stats[d.idx].count++;
+                });
+
+                for(let i=0; i<3; i++) {
+                    // 1. 회전각 업데이트
+                    let angle = (grids[i].spinGroup.rotation.y * (180 / Math.PI)) % 360;
+                    if(angle < 0) angle += 360;
+                    reportAngles[i].textContent = angle.toFixed(1) + '°';
+
+                    // 2. 조도 업데이트
+                    reportLights[i].textContent = (window.gridIlluminations[i] * 100).toFixed(1) + '%';
+
+                    // 3. 세부 통계 업데이트
+                    const count = stats[i].count;
+                    reportCounts[i].textContent = count;
+
+                    if (count === 0) {
+                        reportEnergies[i].textContent = '0.000 J';
+                        reportVels[i].textContent = '0.00 u/s';
+                        reportStates[i].textContent = '비활성 상태 (에너지 없음)';
+                        reportStates[i].className = 'mt-2 text-[10px] text-center font-bold text-gray-400 bg-gray-50 py-1 rounded';
+                    } else {
+                        const avgHeat = stats[i].heatSum / count;
+                        const avgVel = stats[i].velSum / count;
+                        
+                        reportEnergies[i].textContent = avgHeat.toFixed(3) + ' J';
+                        // 속도는 작은 단위라 x100 스케일링하여 가독성 증대
+                        reportVels[i].textContent = (avgVel * 100).toFixed(2) + ' u/s';
+
+                        if (avgHeat < 0.4) {
+                            reportStates[i].textContent = '냉각 안정화 (저에너지)';
+                            reportStates[i].className = 'mt-2 text-[10px] text-center font-bold text-blue-500 bg-blue-50 py-1 rounded';
+                        } else if (avgHeat < 0.8) {
+                            reportStates[i].textContent = '열 흡수 및 가속 (활성)';
+                            reportStates[i].className = 'mt-2 text-[10px] text-center font-bold text-orange-500 bg-orange-50 py-1 rounded';
+                        } else {
+                            reportStates[i].textContent = '임계점 초과 (백열광 진동)';
+                            reportStates[i].className = 'mt-2 text-[10px] text-center font-bold text-red-600 bg-red-50 py-1 rounded animate-pulse';
+                        }
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>

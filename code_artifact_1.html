@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>차세대 3단계 순차적 항암 치료 플랫폼</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        tumor: {
+                            500: '#ef4444',
+                            800: '#991b1b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+        }
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .delay-100 { animation-delay: 0.1s; }
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-300 { animation-delay: 0.3s; }
+        .delay-400 { animation-delay: 0.4s; }
+        
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .pulse-icon {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #0c4a6e 0%, #0284c7 100%);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased font-sans p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto space-y-12">
+        
+        <!-- Header -->
+        <header class="text-center fade-in-up">
+            <span class="text-medical-600 font-bold tracking-wider uppercase text-sm mb-2 block">Biomedical Infographic</span>
+            <h1 class="text-3xl md:text-5xl font-black text-slate-900 mb-4 tracking-tight">차세대 3단계 순차적 항암 플랫폼</h1>
+            <p class="text-lg text-slate-600 max-w-2xl mx-auto">암세포의 '혈관 설계도 도용' 메커니즘을 역이용한 혈관 정상화 및 면역 융합 치료 전략</p>
+        </header>
+
+        <!-- Background Mechanism -->
+        <section class="bg-white rounded-3xl shadow-xl overflow-hidden fade-in-up delay-100 border border-slate-100">
+            <div class="p-8 md:p-12">
+                <div class="flex items-center gap-4 mb-8">
+                    <div class="w-12 h-12 rounded-full bg-medical-100 flex items-center justify-center text-medical-600">
+                        <i class="fa-solid fa-microscope text-xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold">1. 암세포의 비밀 영업기밀 발견</h2>
+                </div>
+                
+                <div class="grid md:grid-cols-3 gap-8 text-center relative">
+                    <!-- Connector line -->
+                    <div class="hidden md:block absolute top-1/2 left-0 w-full h-1 bg-gradient-to-r from-medical-200 via-medical-400 to-tumor-500 -z-10 transform -translate-y-1/2"></div>
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 z-10 relative">
+                        <div class="text-4xl text-medical-500 mb-4"><i class="fa-solid fa-box-archive"></i></div>
+                        <h3 class="font-bold text-lg mb-2">보관된 옛날 설계도</h3>
+                        <p class="text-sm text-slate-500">배아 시절 혈관을 만들 때 쓰였던 '후기 전구체 유전자 프로그램'은 봉인되어 있음</p>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 z-10 relative transform md:-translate-y-4 shadow-lg ring-2 ring-medical-100">
+                        <div class="text-4xl text-amber-500 mb-4 pulse-icon"><i class="fa-solid fa-key"></i></div>
+                        <h3 class="font-bold text-lg mb-2">마스터 키: 인테그린</h3>
+                        <p class="text-sm text-slate-500">암세포가 주변 환경을 조작해 '인테그린' 단백질을 스위치로 사용하여 보관함을 엶</p>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 z-10 relative">
+                        <div class="text-4xl text-tumor-500 mb-4"><i class="fa-solid fa-network-wired"></i></div>
+                        <h3 class="font-bold text-lg mb-2">설계도 도용 & 혈관신생</h3>
+                        <p class="text-sm text-slate-500">도용한 설계도를 이용해 암 성장을 위한 영양분 보급로(기형적 암 혈관)를 구축</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- The 3 Phases -->
+        <section class="fade-in-up delay-200">
+            <div class="flex items-center gap-4 mb-8 pl-4">
+                <div class="w-12 h-12 rounded-full bg-medical-800 flex items-center justify-center text-white shadow-lg">
+                    <i class="fa-solid fa-layer-group text-xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold">2. 전문가형 3단계 순차적 치료 프로토콜</h2>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6">
+                
+                <!-- Phase 1 -->
+                <div class="gradient-bg rounded-3xl p-8 text-white relative overflow-hidden shadow-xl transform transition hover:-translate-y-2">
+                    <div class="absolute -right-4 -top-4 text-white/10 text-9xl">
+                        <i class="fa-solid fa-road"></i>
+                    </div>
+                    <span class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-bold tracking-wider mb-6">PHASE 1</span>
+                    <div class="text-4xl mb-4"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3 class="text-2xl font-bold mb-3">혈관 정상화</h3>
+                    <h4 class="text-medical-100 text-sm font-semibold mb-4">인테그린 조절 미사일</h4>
+                    <p class="text-medical-50 text-sm leading-relaxed mb-6">
+                        암 혈관을 굶겨 죽이지 않고, 인테그린 억제 농도를 정밀 조절하여 기형적인 암 혈관을 정상 혈관으로 되돌립니다.
+                    </p>
+                    <div class="bg-black/20 p-4 rounded-xl backdrop-blur-sm">
+                        <p class="text-xs font-bold text-medical-100"><i class="fa-solid fa-check mr-2"></i>기대 효과</p>
+                        <p class="text-xs mt-1">후속 약물과 면역 세포가 침투할 수 있는 '고속도로' 개통</p>
+                    </div>
+                </div>
+
+                <!-- Phase 2 -->
+                <div class="bg-white rounded-3xl p-8 border border-slate-200 relative overflow-hidden shadow-xl transform transition hover:-translate-y-2 fade-in-up delay-300">
+                    <div class="absolute -right-4 -top-4 text-slate-50 text-9xl z-0">
+                        <i class="fa-solid fa-dna"></i>
+                    </div>
+                    <span class="inline-block px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-bold tracking-wider mb-6 relative z-10">PHASE 2</span>
+                    <div class="text-4xl mb-4 text-medical-600 relative z-10"><i class="fa-solid fa-viruses"></i></div>
+                    <h3 class="text-2xl font-bold mb-3 text-slate-800 relative z-10">설계도 교란</h3>
+                    <h4 class="text-medical-600 text-sm font-semibold mb-4 relative z-10">가짜 RNA 주입 (유전자 치료)</h4>
+                    <p class="text-slate-600 text-sm leading-relaxed mb-6 relative z-10">
+                        열린 고속도로를 통해 암 혈관 세포 내부에 침투, '가짜 설계도' 신호를 보내 세포 내부 시스템을 교란시킵니다.
+                    </p>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 relative z-10">
+                        <p class="text-xs font-bold text-medical-600"><i class="fa-solid fa-check mr-2"></i>기대 효과</p>
+                        <p class="text-xs mt-1 text-slate-600">불량 설계도로 인한 암 혈관 자체 붕괴 및 방어막 해제</p>
+                    </div>
+                </div>
+
+                <!-- Phase 3 -->
+                <div class="bg-slate-800 rounded-3xl p-8 text-white relative overflow-hidden shadow-xl transform transition hover:-translate-y-2 fade-in-up delay-400">
+                    <div class="absolute -right-4 -top-4 text-white/5 text-9xl">
+                        <i class="fa-solid fa-crosshairs"></i>
+                    </div>
+                    <span class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-bold tracking-wider mb-6">PHASE 3</span>
+                    <div class="text-4xl mb-4 text-emerald-400"><i class="fa-solid fa-syringe"></i></div>
+                    <h3 class="text-2xl font-bold mb-3">완전 박멸</h3>
+                    <h4 class="text-emerald-400 text-sm font-semibold mb-4">면역 암백신 투여</h4>
+                    <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                        방어막이 뚫린 암 조직 중심부로 특수 훈련된 면역 세포들을 대거 투입하여 남은 잔당을 청소합니다.
+                    </p>
+                    <div class="bg-black/30 p-4 rounded-xl backdrop-blur-sm border border-slate-700">
+                        <p class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-check mr-2"></i>기대 효과</p>
+                        <p class="text-xs mt-1 text-slate-300">잔존 암세포 기억을 통한 재발 없는 종양 종식 달성</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Key Technologies -->
+        <section class="fade-in-up delay-400">
+             <div class="bg-white rounded-3xl p-8 shadow-md border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="md:w-1/3">
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">핵심 성공 열쇠</h3>
+                    <p class="text-sm text-slate-500">이 전략이 임상에서 성공하기 위해 도입된 필수 바이오 테크놀로지</p>
+                </div>
+                <div class="md:w-2/3 grid md:grid-cols-2 gap-4 w-full">
+                    <div class="flex gap-4 items-start p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:border-medical-300 transition">
+                        <div class="bg-medical-100 text-medical-600 p-3 rounded-xl">
+                            <i class="fa-solid fa-bullseye"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm mb-1">이중 표적 지질나노입자 (LNP)</h4>
+                            <p class="text-xs text-slate-500">정상 혈관 피해를 막기 위해 종양 혈관 내피세포 마커(CD31)와 인테그린을 동시에 인식하여 정밀 타격.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 items-start p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:border-medical-300 transition">
+                        <div class="bg-medical-100 text-medical-600 p-3 rounded-xl">
+                            <i class="fa-solid fa-droplet"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm mb-1">액체생검 동반 진단</h4>
+                            <p class="text-xs text-slate-500">환자의 혈액으로 유전자 변화를 실시간 감시, 암세포가 우회로를 찾기 전 최적의 Phase 전환 타이밍 포착.</p>
+                        </div>
+                    </div>
+                </div>
+             </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer class="text-center pb-8 opacity-60">
+            <p class="text-xs text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i> 이 인포그래픽은 최신 종양 혈관신생 연구(KAIST 연구팀 등) 메커니즘을 기반으로, 면역 치료 및 유전자 치료를 융합한 차세대 가상 항암 프로토콜을 시각화한 것입니다.</p>
+        </footer>
+
+    </div>
+
+</body>
+</html>

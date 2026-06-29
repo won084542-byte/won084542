@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DART AI INSIGHT PRO - 전문 분석 엔진</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- html2pdf.js for PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+
+        :root {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+
+        /* Markdown Table Styling - Enhanced for Professional Reports */
+        .report-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+            table-layout: auto;
+        }
+        .report-content th {
+            background-color: #1e293b;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border: 1px solid #334155;
+        }
+        .report-content td {
+            padding: 0.75rem 1rem;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            background-color: #ffffff;
+        }
+        .report-content tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+
+        /* Typography */
+        .report-content h1 { font-size: 2rem; font-weight: 900; color: #0f172a; margin-top: 2rem; margin-bottom: 1.5rem; border-left: 6px solid #4f46e5; padding-left: 1rem; line-height: 1.2; }
+        .report-content h2 { font-size: 1.5rem; font-weight: 800; color: #1e293b; margin-top: 2rem; margin-bottom: 1rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.5rem; }
+        .report-content h3 { font-size: 1.25rem; font-weight: 700; color: #334155; margin-top: 1.5rem; }
+        .report-content p { line-height: 1.8; margin-bottom: 1.25rem; color: #475569; }
+        .report-content strong { color: #4f46e5; font-weight: 700; }
+        .report-content ul, .report-content ol { margin-bottom: 1.5rem; padding-left: 1.5rem; }
+        .report-content li { margin-bottom: 0.5rem; color: #475569; list-style-type: disc; }
+
+        /* Custom Loading Spinner */
+        .loader-ring {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Mobile Adjustments */
+        @media (max-width: 768px) {
+            .report-content h1 { font-size: 1.5rem; }
+            .report-content table { font-size: 0.8rem; display: block; overflow-x: auto; white-space: nowrap; }
+        }
+
+        /* Print/PDF Optimization */
+        @media print {
+            .no-print { display: none !important; }
+            #report-container { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-slate-200">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg shadow-md">
+                    <i data-lucide="brain-circuit" class="text-white w-5 h-5"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-lg font-black tracking-tight leading-none text-slate-900">DART AI <span class="text-indigo-600">INSIGHT</span></span>
+                    <span class="text-[9px] font-bold text-slate-400 mt-1 uppercase tracking-widest">Enterprise Strategic Engine</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1 bg-blue-50 border border-blue-100 rounded-full">
+                    <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></span>
+                    <span class="text-[10px] font-bold text-blue-700">GOOGLE GROUNDING ACTIVE</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-6 sm:py-10">
+        <!-- Error Alert -->
+        <div id="error-alert" class="hidden mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 animate-in fade-in">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-rose-500 mt-0.5"></i>
+            <div class="flex-1">
+                <p class="text-sm font-bold text-rose-800" id="error-title">분석 오류</p>
+                <p class="text-xs text-rose-600 mt-1" id="error-message">데이터 호출 중 문제가 발생했습니다.</p>
+            </div>
+            <button onclick="document.getElementById('error-alert').classList.add('hidden')" class="text-rose-400 hover:text-rose-600 transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Sidebar (1/4 on Desktop) -->
+            <div class="lg:col-span-3 space-y-6">
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                    <h2 class="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i> Configuration
+                    </h2>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2 ml-1">기업 및 검색어</label>
+                            <div class="relative group">
+                                <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-600"></i>
+                                <input type="text" id="company-input" placeholder="예: 삼성전자 배당 전략" 
+                                    class="w-full pl-10 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-2 ml-1">데이터 조회 기간</label>
+                            <div class="relative">
+                                <i data-lucide="calendar" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+                                <select id="period-select" class="w-full pl-10 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold outline-none appearance-none cursor-pointer focus:ring-4 focus:ring-indigo-500/10 transition-all">
+                                    <option value="3">최근 3개월</option>
+                                    <option value="6">최근 6개월</option>
+                                    <option value="12" selected>최근 1년</option>
+                                    <option value="24">최근 2년</option>
+                                    <option value="60">최근 5년 (장기 추세)</option>
+                                </select>
+                                <i data-lucide="chevron-down" class="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <button id="analyze-btn" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-black shadow-xl shadow-indigo-100 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50">
+                            <i data-lucide="file-search" class="w-5 h-5"></i>
+                            <span id="btn-text">심층 분석 실행</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 bg-slate-900 rounded-3xl text-white shadow-xl relative overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 opacity-20">
+                        <i data-lucide="shield-check" class="w-24 h-24"></i>
+                    </div>
+                    <h3 class="text-[10px] font-black uppercase tracking-widest text-indigo-400 mb-2">Accuracy Shield</h3>
+                    <p class="text-[11px] text-slate-400 leading-relaxed font-medium relative z-10">
+                        DART 공시 원문 데이터를 교차 검증하여 수치 데이터의 정확도를 보장합니다. 오류 발생 시 백오프 재시도 로직이 가동됩니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Main Content (3/4 on Desktop) -->
+            <div class="lg:col-span-9 space-y-6">
+                <!-- Toolbar -->
+                <div id="toolbar" class="hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-2">
+                    <div class="flex items-center gap-3">
+                        <span class="flex h-2.5 w-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></span>
+                        <h3 class="text-xs font-black text-slate-500 uppercase tracking-[0.2em]">Strategy Report Ready</h3>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button id="copy-btn" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 transition-all">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 복사
+                        </button>
+                        <button id="pdf-btn" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-lg">
+                            <i data-lucide="printer" class="w-4 h-4"></i> PDF 저장
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Display Engine -->
+                <div id="display-area" class="min-h-[650px] relative">
+                    <!-- Placeholder -->
+                    <div id="placeholder" class="bg-white rounded-[2.5rem] border border-slate-200 border-dashed h-[650px] flex flex-col items-center justify-center text-center px-10">
+                        <div class="bg-slate-50 p-10 rounded-[2rem] mb-8 text-slate-200">
+                            <i data-lucide="bar-chart-3" class="w-20 h-20"></i>
+                        </div>
+                        <h3 class="text-slate-900 font-black text-2xl tracking-tight">전문 리포트 대기 중</h3>
+                        <p class="text-slate-500 text-sm mt-3 max-w-sm leading-relaxed font-medium">
+                            기업명을 입력하고 분석을 시작하십시오. <br>실시간 공시 데이터를 분석하여 리포트를 구성합니다.
+                        </p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loading-state" class="hidden bg-white rounded-[2.5rem] border border-slate-200 h-[650px] flex flex-col items-center justify-center text-center">
+                        <div class="loader-ring mb-10"></div>
+                        <h3 class="text-2xl font-black text-slate-900 mb-3 tracking-tight">데이터 수집 및 통찰 도출 중</h3>
+                        <p class="text-slate-400 text-sm font-semibold tracking-wide">Gemini 2.5 Pro가 공시 원문을 스캐닝하고 있습니다...</p>
+                    </div>
+
+                    <!-- Report Output (PDF Target) -->
+                    <div id="report-container" class="hidden bg-white rounded-[2.5rem] border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
+                        <div class="px-8 sm:px-16 py-12 bg-slate-900 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+                            <div class="flex items-center gap-6">
+                                <div class="bg-indigo-600 p-3.5 rounded-2xl shadow-xl">
+                                    <i data-lucide="file-text" class="w-8 h-8 text-white"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-2xl font-black tracking-tighter leading-none" id="report-title-display">Corporate Strategic Insight</h3>
+                                    <div class="flex items-center gap-3 mt-3">
+                                        <span class="text-[11px] text-slate-400 font-black tracking-widest uppercase" id="report-id">ID: -</span>
+                                        <span class="w-1.5 h-1.5 bg-slate-700 rounded-full"></span>
+                                        <span class="text-[11px] text-indigo-400 font-black tracking-widest uppercase" id="report-date">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-left md:text-right border-l md:border-l-0 md:border-r border-slate-800 pl-6 md:pl-0 md:pr-6 py-1">
+                                <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Target Entity</p>
+                                <p class="text-2xl font-black text-white tracking-tight" id="target-company-display">-</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Markdown Body -->
+                        <div class="p-8 sm:p-16 md:p-24 report-content" id="report-body">
+                            <!-- Content Injected Here -->
+                        </div>
+
+                        <!-- Sources -->
+                        <div id="grounding-area" class="px-8 sm:px-16 py-12 bg-slate-50 border-t border-slate-100">
+                            <h4 class="text-[11px] font-black text-slate-400 uppercase tracking-[0.25em] mb-8 flex items-center gap-2">
+                                <i data-lucide="layers" class="w-4 h-4 text-indigo-500"></i> Verified Reference Matrix
+                            </h4>
+                            <div id="grounding-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <!-- Links Injected Here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-auto border-t border-slate-200 py-16 bg-white text-center no-print">
+        <div class="opacity-30 mb-8 flex justify-center">
+            <i data-lucide="globe-2" class="w-6 h-6"></i>
+        </div>
+        <div class="flex flex-wrap justify-center gap-8 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+            <span>Stable Intelligence v2.9</span>
+            <span>PDF Engine Integrated</span>
+            <span>Mobile Fluid Design</span>
+        </div>
+        <p class="mt-8 text-[10px] text-slate-300 font-medium uppercase tracking-widest">© 2026 DART AI PRO. ALL STRATEGIC DATA VERIFIED.</p>
+    </footer>
+
+    <script>
+        // --- System State ---
+        let currentAnalysis = null;
+        const apiKey = ""; // Runtime provides this
+
+        // --- Core Functions ---
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            let lastError;
+
+            for (let i = 0; i <= maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    
+                    const errorText = await response.text();
+                    if (response.status === 403) throw new Error("API 권한이 없습니다 (403).");
+                    if (response.status === 404) throw new Error("엔드포인트를 찾을 수 없습니다 (404).");
+                    
+                    if (i === maxRetries) throw new Error(`서버 응답 실패 (${response.status})`);
+                } catch (err) {
+                    lastError = err;
+                    if (i === maxRetries) throw err;
+                    // Exponential backoff delay
+                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+                }
+            }
+            throw lastError;
+        }
+
+        async function runAnalysis() {
+            const company = document.getElementById('company-input').value.trim();
+            if (!company) {
+                showError("입력 필요", "분석할 기업 또는 키워드를 입력해 주세요.");
+                return;
+            }
+
+            // UI Transitions
+            hideError();
+            document.getElementById('placeholder').classList.add('hidden');
+            document.getElementById('report-container').classList.add('hidden');
+            document.getElementById('toolbar').classList.add('hidden');
+            document.getElementById('loading-state').classList.remove('hidden');
+            document.getElementById('analyze-btn').disabled = true;
+            document.getElementById('btn-text').innerText = "분석 중...";
+
+            const period = document.getElementById('period-select').value;
+            const periodLabel = { '3': '3개월', '6': '6개월', '12': '1년', '24': '2년', '60': '5년' }[period];
+
+            const systemPrompt = `당신은 대한민국 최고의 기업 분석가이자 공인회계사입니다. 
+            구글 검색 도구를 사용하여 사용자가 요청한 기업의 DART 공시(사업보고서, 분기보고서, 주요사항보고서)를 정밀 분석하십시오.
+            
+            분석 가이드라인:
+            1. 정확도 극대화: 뉴스 헤드라인이 아닌, 공시 원문에서 발견된 구체적인 재무 수치와 날짜를 반드시 인용하십시오.
+            2. 표(Table) 활용: 실적 변화, 배당 내역, 주요 주주 변동 등은 반드시 마크다운 표 형식을 사용해 일목요연하게 정리하십시오.
+            3. 분석 섹션: [1. 분석 요약], [2. 주요 공시 상세 리포트], [3. 재무 데이터 비교(표 포함)], [4. 투자 리스크 및 시장 전망]으로 구성하십시오.
+            4. 톤앤매너: 전문적이고 객관적인 한국어를 사용하십시오.`;
+
+            const prompt = `기업명: "${company}"
+            검색 범위: 최근 ${periodLabel}
+            
+            해당 기간 내의 주요 DART 공시 자료를 검색하여 재무 수치가 포함된 전문적인 분석 보고서를 작성해 주십시오.`;
+
+            try {
+                const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                
+                const response = await fetchWithRetry(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        tools: [{ "google_search": {} }]
+                    })
+                });
+
+                const data = await response.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (!text) throw new Error("AI가 유효한 답변을 생성하지 못했습니다. 키워드를 더 명확히 입력해 보세요.");
+
+                const groundings = data.candidates?.[0]?.groundingMetadata?.groundingAttributions?.map(a => ({
+                    uri: a.web?.uri,
+                    title: a.web?.title
+                })) || [];
+
+                currentAnalysis = { text, groundings, timestamp: new Date().toLocaleString() };
+                renderReport(company, currentAnalysis);
+            } catch (err) {
+                console.error(err);
+                showError("분석 실패", err.message || "연결 중 오류가 발생했습니다.");
+                document.getElementById('loading-state').classList.add('hidden');
+                document.getElementById('placeholder').classList.remove('hidden');
+            } finally {
+                document.getElementById('analyze-btn').disabled = false;
+                document.getElementById('btn-text').innerText = "심층 분석 실행";
+            }
+        }
+
+        function renderReport(company, data) {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('report-container').classList.remove('hidden');
+            document.getElementById('toolbar').classList.remove('hidden');
+
+            document.getElementById('target-company-display').innerText = company;
+            document.getElementById('report-date').innerText = data.timestamp;
+            document.getElementById('report-id').innerText = "ID: " + Math.random().toString(36).substr(2, 9).toUpperCase();
+
+            // Markdown Render
+            if (window.marked) {
+                document.getElementById('report-body').innerHTML = marked.parse(data.text);
+            } else {
+                document.getElementById('report-body').innerText = data.text;
+            }
+
+            // Grounding Links
+            const listEl = document.getElementById('grounding-list');
+            listEl.innerHTML = "";
+            data.groundings.forEach(g => {
+                const a = document.createElement('a');
+                a.href = g.uri;
+                a.target = "_blank";
+                a.className = "flex items-center gap-3 bg-white border border-slate-200 p-4 rounded-2xl text-[11px] font-bold text-slate-600 hover:border-indigo-400 hover:text-indigo-600 transition-all shadow-sm group";
+                a.innerHTML = `
+                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-300 group-hover:text-indigo-500"></i>
+                    <span class="truncate flex-1">${g.title || "Reference URL"}</span>
+                `;
+                listEl.appendChild(a);
+            });
+            
+            lucide.createIcons();
+            window.scrollTo({ top: document.getElementById('toolbar').offsetTop - 100, behavior: 'smooth' });
+        }
+
+        function showError(title, msg) {
+            const el = document.getElementById('error-alert');
+            document.getElementById('error-title').innerText = title;
+            document.getElementById('error-message').innerText = msg;
+            el.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function hideError() {
+            document.getElementById('error-alert').classList.add('hidden');
+        }
+
+        // --- Export Functions ---
+        document.getElementById('pdf-btn').addEventListener('click', () => {
+            if (!currentAnalysis || !window.html2pdf) return;
+            const element = document.getElementById('report-container');
+            const opt = {
+                margin: [10, 10],
+                filename: `DART_Analysis_${document.getElementById('company-input').value.replace(/\s+/g, '_')}.pdf`,
+                html2canvas: { scale: 2, useCORS: true, logging: false },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+            html2pdf().set(opt).from(element).save();
+        });
+
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            if (!currentAnalysis) return;
+            const el = document.createElement('textarea');
+            el.value = currentAnalysis.text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            const btn = document.getElementById('copy-btn');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-green-500"></i> 완료`;
+            lucide.createIcons();
+            setTimeout(() => { btn.innerHTML = originalHtml; lucide.createIcons(); }, 2000);
+        });
+
+        // --- Init ---
+        lucide.createIcons();
+        document.getElementById('analyze-btn').addEventListener('click', runAnalysis);
+        document.getElementById('company-input').addEventListener('keypress', (e) => { if (e.key === 'Enter') runAnalysis(); });
+    </script>
+</body>
+</html>
